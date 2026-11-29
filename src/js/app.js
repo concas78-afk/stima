@@ -15,6 +15,7 @@ import { InvoicesModule } from './invoices.js';
 
 export const App = {
   currentTab: 'dashboard',
+  _tabHistory: [],
 
   init() {
     this.initTheme();
@@ -180,6 +181,25 @@ export const App = {
     this.switchTab(tab);
   },
 
+  // Tasto Indietro Android: chiude il popup in cima
+  closeTopOverlay() {
+    const overlays = Array.from(document.querySelectorAll('div.fixed.inset-0'))
+      .filter(el => el.id !== 'consent-modal' && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none');
+    if (!overlays.length) return false;
+    const el = overlays[overlays.length - 1];
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+    return true;
+  },
+
+  // Tasto Indietro Android: torna alla sezione precedente
+  goBackTab() {
+    if (!this._tabHistory || !this._tabHistory.length) return false;
+    const prev = this._tabHistory.pop();
+    this.switchTab(prev, true);
+    return true;
+  },
+
   // ============ GUIDA CONTESTUALE (per sezione) ============
   _tips: {
     dashboard: { icon: 'layout-dashboard', title: 'Dashboard', text: 'Qui hai il riepilogo: incassi, preventivi e promemoria. Usa le "Azioni Rapide" per creare clienti e preventivi in un clic.' },
@@ -229,6 +249,56 @@ export const App = {
   disableTips() {
     localStorage.setItem('quickcraft_tips_off', 'true');
     this.closeTip();
+  },
+
+  // ============ COACH MARK: evidenzia la casella "Eseguito" ============
+  maybeShowCoach() {
+    if (localStorage.getItem('quickcraft_coach_off') === 'true') return false;
+    const count = parseInt(localStorage.getItem('quickcraft_coach_count') || '0', 10);
+    if (count >= 3) return false;
+
+    const boxes = Array.from(document.querySelectorAll('#quotes-view input[type="checkbox"]'));
+    if (!boxes.length) return false;
+
+    const target = boxes[0].closest('label') || boxes[0];
+    const overlay = document.getElementById('coach-overlay');
+    const spot = document.getElementById('coach-spot');
+    const tip = document.getElementById('coach-tip');
+    if (!overlay || !spot || !tip) return false;
+
+    const r = target.getBoundingClientRect();
+    const pad = 6;
+    spot.style.left = (r.left - pad) + 'px';
+    spot.style.top = (r.top - pad) + 'px';
+    spot.style.width = (r.width + pad * 2) + 'px';
+    spot.style.height = (r.height + pad * 2) + 'px';
+
+    const tipW = 260;
+    const left = Math.min(Math.max(12, r.left), Math.max(12, window.innerWidth - tipW - 12));
+    tip.style.left = left + 'px';
+    tip.style.width = tipW + 'px';
+    if (r.bottom > window.innerHeight - 220) {
+      tip.style.top = 'auto';
+      tip.style.bottom = (window.innerHeight - r.top + 10) + 'px';
+    } else {
+      tip.style.top = (r.bottom + 10) + 'px';
+      tip.style.bottom = 'auto';
+    }
+
+    overlay.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+    localStorage.setItem('quickcraft_coach_count', String(count + 1));
+    return true;
+  },
+
+  closeCoach() {
+    const overlay = document.getElementById('coach-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  },
+
+  disableCoach() {
+    localStorage.setItem('quickcraft_coach_off', 'true');
+    this.closeCoach();
   },
 
   // ============ GESTIONE PIANO & UPGRADE ============
@@ -294,7 +364,15 @@ export const App = {
     });
   },
 
-  switchTab(tabId) {
+  switchTab(tabId, fromHistory = false) {
+    // Chiudi eventuale coach mark aperta
+    this.closeCoach();
+    // Cronologia delle sezioni (serve per il tasto "Indietro" di Android)
+    if (!fromHistory && this.currentTab && tabId !== this.currentTab) {
+      if (!this._tabHistory) this._tabHistory = [];
+      this._tabHistory.push(this.currentTab);
+      if (this._tabHistory.length > 20) this._tabHistory.shift();
+    }
     this.currentTab = tabId;
 
     // Nascondi tutte le sezioni di vista
@@ -329,8 +407,17 @@ export const App = {
     if (window.lucide) lucide.createIcons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // Guida contestuale: mostra il suggerimento della sezione (dopo il primo caricamento)
-    if (this._switched) this.maybeShowTip(tabId);
+    // Guida contestuale (dopo il primo caricamento)
+    if (this._switched) {
+      if (tabId === 'quotes') {
+        // Prima la coach mark sulla casella "Eseguito", altrimenti il suggerimento generico
+        setTimeout(() => {
+          if (!this.maybeShowCoach()) this.maybeShowTip('quotes');
+        }, 250);
+      } else {
+        this.maybeShowTip(tabId);
+      }
+    }
     this._switched = true;
   },
 

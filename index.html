@@ -1019,6 +1019,26 @@
     </div>
   </div>
 
+  <!-- COACH MARK: evidenzia la casella "Eseguito" nei preventivi -->
+  <div id="coach-overlay" class="fixed inset-0 z-[74] hidden" style="pointer-events:none;">
+    <div id="coach-spot" class="absolute rounded-lg" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.65); pointer-events:none;"></div>
+    <div id="coach-tip" class="absolute bg-white dark:bg-gray-800 rounded-xl p-4 shadow-2xl border border-cyan-200 dark:border-cyan-800" style="pointer-events:auto; width:260px;">
+      <div class="flex items-start gap-2 mb-2">
+        <div class="w-8 h-8 rounded-lg bg-cyan-50 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+          <i data-lucide="check-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-gray-900 dark:text-white">Segna il lavoro eseguito</h3>
+          <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">Spunta <b>Eseguito</b> quando il lavoro è finito: il preventivo comparirà nella sezione <b>Fatture</b>, pronto per emettere la fattura elettronica.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="App.disableCoach()" class="flex-1 px-2.5 py-1.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition">Non mostrare più</button>
+        <button onclick="App.closeCoach()" class="flex-1 px-2.5 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-bold rounded-lg transition active:scale-95">Capito 👍</button>
+      </div>
+    </div>
+  </div>
+
   <!-- POPUP GUIDA CONTESTUALE (prime visite per sezione) -->
   <div id="tip-modal" class="fixed inset-0 z-[72] bg-black/40 backdrop-blur-sm hidden items-end md:items-center justify-center p-4" onclick="if(event.target===this)App.closeTip()">
     <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">

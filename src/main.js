@@ -22,6 +22,7 @@ import { Supabase } from './js/supabase.js';
 import { Sync } from './js/sync.js';
 import { Auth } from './js/auth.js';
 import { App } from './js/app.js';
+import { initBackButton } from './js/backbutton.js';
 
 // Espone i moduli come globali (per retro-compatibilità con gli onclick inline)
 Object.assign(window, {
@@ -45,4 +46,7 @@ Object.assign(window, {
 });
 
 // Inizializza l'app quando il DOM è pronto (già gestito da App.init via listener)
+// Gestione tasto "Indietro" di Android (solo app nativa)
+initBackButton();
+
 export { App, DB, ClientsModule, QuotesModule, PdfModule, SettingsModule };
