@@ -15,6 +15,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Ascolta su tutte le interfacce: così puoi aprire l'app dal telefono
+    // nella stessa Wi-Fi (es. http://10.183.210.187:5173)
+    host: true,
     // OneDrive può causare problemi al file-watcher: usa il polling
     watch: {
       usePolling: true

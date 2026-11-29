@@ -18,6 +18,8 @@ async function main() {
   const context = browser.contexts()[0] || (await browser.newContext());
   const pages = context.pages();
   const page = pages[0] || (await context.newPage());
+  // Accetta automaticamente i dialog di conferma (confirm/alert)
+  page.on('dialog', async (dialog) => { await dialog.accept().catch(() => {}); });
 
   switch (cmd) {
     case 'open': {
@@ -64,6 +66,10 @@ async function main() {
     case 'shot':
       await page.screenshot({ path: args[0], fullPage: args[1] === 'full' });
       console.log('Screenshot salvato:', args[0]);
+      break;
+    case 'viewport':
+      await page.setViewportSize({ width: Number(args[0]), height: Number(args[1]) });
+      console.log('Viewport impostato:', args[0], 'x', args[1]);
       break;
     case 'tabs':
       pages.forEach((p, i) => console.log(i, p.url()));
