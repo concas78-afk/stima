@@ -703,6 +703,11 @@ export const ClientsModule = {
   },
 
   openModal(clientId = null) {
+    // Limite piano Free: massimo N clienti
+    if (!clientId && !DB.canAddClient()) {
+      App.openUpgradeModal(`La rubrica clienti (max ${DB.freeLimits().clients} nel piano Free)`);
+      return;
+    }
     const modal = document.getElementById('client-modal');
     if (!modal) return;
 

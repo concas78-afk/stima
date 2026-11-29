@@ -5,19 +5,30 @@
 
 export const APP_CONFIG = {
   // ═══════════════════════════════════════════════════════════════
-  // MODALITÀ GRATUITA (free mode)
-  // Quando "freeMode: true" TUTTE le funzioni Pro sono sbloccate
-  // gratuitamente (utile per la fase di lancio/fidelizzazione).
-  // Quando vorrai monetizzare, imposta "freeMode: false".
+  // MODELLO FREEMIUM
+  // freeMode: true  → tutto gratis (fase di test)
+  // freeMode: false → piano Free con limiti + piano Pro
   // ═══════════════════════════════════════════════════════════════
-  freeMode: true,
+  freeMode: false,
 
   // Link di checkout per l'abbonamento Pro.
-  // Dopo aver creato il tuo account Paddle / Lemon Squeezy / Stripe,
-  // incolla qui l'URL del prodotto di abbonamento (mensile o annuale).
-  // Esempio Lemon Squeezy: "https://quickcraft.lemonsqueezy.com/buy/xxxxx"
-  // Esempio Paddle:        "https://buy.paddle.com/product/xxxxx"
   checkoutUrl: '',
+
+  // Promo di lancio: 4 mesi di Pro gratis ai primi N utenti
+  promo: {
+    enabled: true,
+    maxUsers: 100,
+    proMonths: 4,
+  },
+
+  // Giorni di prova Pro per chi non entra nella promo
+  trialDays: 14,
+
+  // Limiti del piano gratuito (quando non si è Pro)
+  freeLimits: {
+    clients: 3,          // max clienti in rubrica
+    quotesPerMonth: 3,   // max preventivi al mese
+  },
 
   // ═══════════════════════════════════════════════════════════════
   // BACKEND SUPABASE (facoltativo)

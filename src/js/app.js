@@ -23,6 +23,9 @@ export const App = {
     this.switchTab('dashboard');
     Auth.init();
 
+    // Promo di lancio: prova a ottenere i 4 mesi di Pro (primi 100)
+    this.applyLaunchPromo();
+
     // Registra Service Worker se supportato (per PWA offline)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
@@ -301,6 +304,36 @@ export const App = {
     this.closeCoach();
   },
 
+  // ============ PROMO DI LANCIO (primi 100) ============
+  async applyLaunchPromo() {
+    const promo = APP_CONFIG.promo;
+    if (!promo || !promo.enabled) return;
+    const plan = DB.getPlan();
+    if (plan.promoClaimed) return;
+    if (plan.proUntil && new Date(plan.proUntil) > new Date()) return;
+
+    let res = { ok: false };
+    try {
+      res = await Supabase.claimLaunchPromo();
+    } catch (e) { /* offline */ }
+
+    const p = DB.getPlan();
+    if (res && res.ok && res.position > 0 && res.position <= promo.maxUsers) {
+      DB.grantProMonths(promo.proMonths);
+      const p2 = DB.getPlan();
+      p2.promoClaimed = true;
+      p2.promoPosition = res.position;
+      DB.savePlan(p2);
+      this.showToast(`🎁 Sei tra i primi ${promo.maxUsers}! Hai ${promo.proMonths} mesi di Pro gratis.`, 'success');
+      this.renderDashboard();
+    } else if (res && res.ok && res.position > promo.maxUsers) {
+      // Posti esauriti: segna come reclamato
+      p.promoClaimed = true;
+      DB.savePlan(p);
+    }
+    // Se offline/errore: NON segnare, così riproverà al prossimo avvio
+  },
+
   // ============ GESTIONE PIANO & UPGRADE ============
 
   // Verifica se l'utente è Pro; se non lo è mostra il modale di upgrade
@@ -485,6 +518,29 @@ export const App = {
       .sort((a, b) => `${a.date}T${a.time || '23:59'}`.localeCompare(`${b.date}T${b.time || '23:59'}`))
       .slice(0, 4);
 
+    // Banner promo di lancio / piano Free
+    const promo = APP_CONFIG.promo;
+    const plan = DB.getPlan();
+    let planBanner = '';
+    if (promo && promo.enabled && plan.promoPosition) {
+      const days = DB.proDaysLeft();
+      planBanner = `<div class="mb-6 flex items-center gap-3 p-3.5 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl">
+        <span class="text-xl">🎁</span>
+        <p class="text-xs sm:text-sm text-emerald-800 dark:text-emerald-200"><b>Sei tra i primi ${promo.maxUsers}!</b> Hai il Pro gratis per ${promo.proMonths} mesi${days ? ` (${days} giorni rimasti)` : ''}.</p>
+      </div>`;
+    } else if (promo && promo.enabled && !plan.promoClaimed) {
+      planBanner = `<div class="mb-6 flex items-center gap-3 p-3.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
+        <span class="text-xl">🎁</span>
+        <p class="text-xs sm:text-sm text-amber-800 dark:text-amber-200"><b>Promo lancio:</b> 4 mesi di Pro gratis per i primi ${promo.maxUsers} utenti. Registrati per partecipare!</p>
+      </div>`;
+    } else if (!DB.isPro()) {
+      const fl = DB.freeLimits();
+      planBanner = `<div class="mb-6 flex flex-col sm:flex-row sm:items-center gap-2 p-3.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
+        <p class="text-xs sm:text-sm text-blue-800 dark:text-blue-200 flex-1"><b>Piano Free:</b> ${DB.getClients().length}/${fl.clients} clienti · ${DB.quotesThisMonth()}/${fl.quotesPerMonth} preventivi questo mese.</p>
+        <button onclick="App.openUpgradeModal('Il piano Pro')" class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">Passa a Pro</button>
+      </div>`;
+    }
+
     container.innerHTML = `
       <!-- Intestazione Dashboard -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -503,6 +559,8 @@ export const App = {
           </button>
         </div>
       </div>
+
+      ${planBanner}
 
       <!-- Schede Metriche / KPI -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

@@ -324,13 +324,15 @@ export const DB = {
 
   getDefaultPlan() {
     const now = new Date();
-    const trialEndsAt = new Date(now.getTime() + 120 * 86400000).toISOString(); // 4 mesi di prova gratuita
+    const trialDays = (APP_CONFIG && APP_CONFIG.trialDays) || 14;
+    const trialEndsAt = new Date(now.getTime() + trialDays * 86400000).toISOString();
     return {
       trialEndsAt,
       proUntil: null,
       referralCode: this.generateReferralCode(),
       referralUsed: false,
-      referralsGranted: 0
+      referralsGranted: 0,
+      promoClaimed: false
     };
   },
 
@@ -368,6 +370,30 @@ export const DB = {
   // Indica se l'app è in modalità gratuita (tutte le funzioni sbloccate)
   isFreeMode() {
     return !!APP_CONFIG.freeMode;
+  },
+
+  // ─────────── LIMITI PIANO GRATUITO ───────────
+  freeLimits() {
+    return (APP_CONFIG && APP_CONFIG.freeLimits) || { clients: 3, quotesPerMonth: 3 };
+  },
+
+  canAddClient() {
+    if (this.isPro()) return true;
+    return this.getClients().length < this.freeLimits().clients;
+  },
+
+  canAddQuote() {
+    if (this.isPro()) return true;
+    return this.quotesThisMonth() < this.freeLimits().quotesPerMonth;
+  },
+
+  quotesThisMonth() {
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return this.getQuotes().filter(q => {
+      const d = (q.createdAt || q.date || '').split('T')[0];
+      return d.startsWith(month);
+    }).length;
   },
 
   // Giorni rimanenti di prova gratuita (0 se terminata o non presente)

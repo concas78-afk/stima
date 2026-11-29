@@ -57,8 +57,12 @@ Invia preventivi e documenti con WhatsApp, email o link. L'app funziona anche of
 🔒 I TUOI DATI SONO TUOI
 I dati che inserisci restano sul tuo dispositivo. Nessuna pubblicità, nessun tracciamento. Puoi fare un backup completo quando vuoi.
 
-🎁 GRATIS
-Stima è gratuita: provala e scopri quanto tempo ti fa risparmiare ogni giorno.
+🎁 GRATIS PER SEMPRE + PRO
+Il piano Free è gratis per sempre: fino a 3 clienti e 3 preventivi al mese, con PDF e WhatsApp.
+Passa a Pro (7,99 €/mese o 79,90 €/anno) per clienti e preventivi illimitati, fatture elettroniche, foto, firma e campagne.
+
+🎉 PROMO DI LANCIO: 4 MESI DI PRO GRATIS PER I PRIMI 100 UTENTI!
+Scarica Stima e iscriviti: se sei tra i primi 100 ricevi il piano Pro completo gratis per 4 mesi.
 
 Perfetta per idraulici, elettricisti, muratori, imbianchini, falegnami, serramentisti, tecnici, consulenti e ogni professionista che lavora con preventivi e clienti.
 
@@ -109,7 +113,7 @@ Rispondi così:
 | Gioco d'azzardo (simulato) | No |
 | Interazione tra utenti / contenuti condivisi | **No** (è un CRM privato, nessuna funzione social) |
 | Condivisione posizione | No |
-| Acquisti in-app | **No** (al momento l'app è gratuita) |
+| Acquisti in-app | **No per ora** (pagamenti non ancora attivi; il piano Pro sarà acquistabile in futuro) |
 | Pubblicità | **No** |
 | Contenuti generati dall'utente visibili ad altri | No |
 

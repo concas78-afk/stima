@@ -260,6 +260,11 @@ export const QuotesModule = {
   },
 
   openModal(quoteId = null, preselectedClientId = null) {
+    // Limite piano Free: massimo N preventivi al mese
+    if (!quoteId && !DB.canAddQuote()) {
+      App.openUpgradeModal(`I preventivi (max ${DB.freeLimits().quotesPerMonth}/mese nel piano Free)`);
+      return;
+    }
     const modal = document.getElementById('quote-modal');
     if (!modal) return;
 

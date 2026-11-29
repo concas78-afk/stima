@@ -102,6 +102,21 @@ export const Supabase = {
       .single();
     return data;
   },
+
+  // Richiede un "posto" nella promo di lancio (contatore atomico su Supabase).
+  // Ritorna { ok, position } dove position è il numero progressivo dell'utente.
+  async claimLaunchPromo() {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'offline' };
+    try {
+      const { data, error } = await client.rpc('claim_launch_promo');
+      if (error) return { ok: false, reason: error.message };
+      const position = typeof data === 'number' ? data : (data && data.position) || 0;
+      return { ok: true, position };
+    } catch (e) {
+      return { ok: false, reason: e.message };
+    }
+  },
 };
 
 // Espone come globale per compatibilità con gli handler inline
