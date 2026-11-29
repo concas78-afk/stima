@@ -1019,6 +1019,86 @@
     </div>
   </div>
 
+  <!-- MODALE: COMANDI VOCALI AGENDA -->
+  <div id="agenda-voice-modal" class="fixed inset-0 z-[77] bg-black/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="mic" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
+          Comandi vocali · Agenda
+        </h3>
+        <button onclick="AgendaModule.closeVoiceModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="text-center mb-4">
+        <button id="agenda-voice-btn" onclick="AgendaModule.startVoice()" class="w-20 h-20 rounded-full bg-amber-600 hover:bg-amber-700 text-white flex items-center justify-center mx-auto shadow-lg transition active:scale-95">
+          <i data-lucide="mic" class="w-8 h-8"></i>
+        </button>
+        <p id="agenda-voice-status" class="text-xs text-gray-500 dark:text-gray-400 mt-2">Tocca il microfono e parla</p>
+      </div>
+
+      <textarea id="agenda-voice-text" rows="2" placeholder="Il comando riconosciuto apparirà qui…" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none"></textarea>
+
+      <div class="mt-3">
+        <p class="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Esempi (tocca per usarli):</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="AgendaModule.useVoiceExample('Sposta appuntamento di Mario a domani alle 10')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">Sposta a domani</button>
+          <button onclick="AgendaModule.useVoiceExample('Sposta appuntamento di Mario a dopodomani alle 15')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">Sposta a dopodomani</button>
+          <button onclick="AgendaModule.useVoiceExample('Completa appuntamento di Mario')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">Completa</button>
+          <button onclick="AgendaModule.useVoiceExample('Elimina appuntamento di Mario')" class="px-2 py-1 text-[11px] rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300">Elimina</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 mt-4">
+        <button onclick="AgendaModule.closeVoiceModal()" class="flex-1 px-3 py-2.5 text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Chiudi</button>
+        <button onclick="AgendaModule.applyVoiceCommand()" class="flex-1 px-3 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-xl transition active:scale-95">Applica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: COMANDI VOCALI LISTINO -->
+  <div id="pb-voice-modal" class="fixed inset-0 z-[77] bg-black/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="mic" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+          Comandi vocali · Listino
+        </h3>
+        <button onclick="PricebookModule.closeVoiceModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="text-center mb-4">
+        <button id="pb-voice-btn" onclick="PricebookModule.startVoice()" class="w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center mx-auto shadow-lg transition active:scale-95">
+          <i data-lucide="mic" class="w-8 h-8"></i>
+        </button>
+        <p id="pb-voice-status" class="text-xs text-gray-500 dark:text-gray-400 mt-2">Tocca il microfono e parla</p>
+      </div>
+
+      <textarea id="pb-voice-text" rows="2" placeholder="Il comando riconosciuto apparirà qui…" class="w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none"></textarea>
+
+      <div class="mt-3">
+        <p class="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1.5">Esempi (tocca per usarli):</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="PricebookModule.useExample('Aumenta tutti i prezzi del 10%')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">+10% a tutti</button>
+          <button onclick="PricebookModule.useExample('Riduci tutti i prezzi del 5%')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">−5% a tutti</button>
+          <button onclick="PricebookModule.useExample('Applica IVA 10% a tutte le voci')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">IVA 10% a tutti</button>
+          <button onclick="PricebookModule.useExample('Aumenta del 10% la categoria Idraulica')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">+10% categoria</button>
+          <button onclick="PricebookModule.useExample('Imposta il prezzo di manodopera a 50 euro')" class="px-2 py-1 text-[11px] rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">Prezzo voce</button>
+          <button onclick="PricebookModule.useExample('Elimina la voce manodopera')" class="px-2 py-1 text-[11px] rounded-lg bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300">Elimina voce</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 mt-4">
+        <button onclick="PricebookModule.closeVoiceModal()" class="flex-1 px-3 py-2.5 text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Chiudi</button>
+        <button onclick="PricebookModule.applyVoiceCommand()" class="flex-1 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition active:scale-95">Applica</button>
+      </div>
+    </div>
+  </div>
+
   <!-- COACH MARK: evidenzia la casella "Eseguito" nei preventivi -->
   <div id="coach-overlay" class="fixed inset-0 z-[74] hidden" style="pointer-events:none;">
     <div id="coach-spot" class="absolute rounded-lg" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.65); pointer-events:none;"></div>

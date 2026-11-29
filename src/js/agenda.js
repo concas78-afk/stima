@@ -7,6 +7,7 @@ import { DB } from './db.js';
 import { App } from './app.js';
 import { ClientsModule } from './clients.js';
 import { escapeHtml } from './config.js';
+import { Speech } from './speech.js';
 
 export const AgendaModule = {
   filterStatus: 'all',
@@ -134,10 +135,16 @@ export const AgendaModule = {
           <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Pianificazione Lavori</span>
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">Agenda & Sopralluoghi</h2>
         </div>
-        <button onclick="AgendaModule.openModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-xl shadow-sm transition active:scale-95">
-          <i data-lucide="calendar-plus" class="w-5 h-5"></i>
-          <span>Nuovo Appuntamento</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="AgendaModule.openVoiceModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-medium rounded-xl shadow-sm transition active:scale-95">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+            <span class="hidden sm:inline">Comandi vocali</span>
+          </button>
+          <button onclick="AgendaModule.openModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-xl shadow-sm transition active:scale-95">
+            <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+            <span>Nuovo Appuntamento</span>
+          </button>
+        </div>
       </div>
 
       <!-- Selettore vista + filtri -->
@@ -661,31 +668,14 @@ export const AgendaModule = {
     this.renderQuoteBox();
   },
 
-  // Dettatura vocale (Web Speech API)
-  toggleVoice() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      App.showToast('Riconoscimento vocale non supportato su questo browser (usa Chrome/Edge).', 'error');
-      return;
+  // Dettatura vocale (plugin nativo su Android, Web Speech API nel browser)
+  async toggleVoice() {
+    try {
+      const text = await Speech.listen();
+      if (text) this.applyVoiceText(text);
+    } catch (e) {
+      App.showToast(e.message || 'Riconoscimento vocale non disponibile', 'error');
     }
-    if (this._recognition) {
-      this._recognition.stop();
-      this._recognition = null;
-      return;
-    }
-    const rec = new SR();
-    rec.lang = 'it-IT';
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e) => {
-      const text = e.results[0][0].transcript;
-      this.applyVoiceText(text);
-    };
-    rec.onerror = () => { this._recognition = null; };
-    rec.onend = () => { this._recognition = null; };
-    this._recognition = rec;
-    rec.start();
-    App.showToast('Parla ora...', 'info');
   },
 
   // Interpreta il testo dettato e riempie i campi
@@ -759,6 +749,122 @@ export const AgendaModule = {
       DB.deleteAppointment(id);
       this.render();
       App.showToast('Appuntamento eliminato', 'info');
+    }
+  },
+
+  // ============ COMANDI VOCALI (modifica appuntamenti) ============
+
+  openVoiceModal() {
+    if (!App.requirePro("I comandi vocali dell'agenda")) return;
+    const modal = document.getElementById('agenda-voice-modal');
+    if (!modal) return;
+    const ta = document.getElementById('agenda-voice-text');
+    if (ta) ta.value = '';
+    const st = document.getElementById('agenda-voice-status');
+    if (st) st.textContent = 'Tocca il microfono e parla';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) lucide.createIcons();
+  },
+
+  closeVoiceModal() {
+    const modal = document.getElementById('agenda-voice-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  useVoiceExample(text) {
+    const ta = document.getElementById('agenda-voice-text');
+    if (ta) { ta.value = text; ta.focus(); }
+  },
+
+  async startVoice() {
+    const st = document.getElementById('agenda-voice-status');
+    const btn = document.getElementById('agenda-voice-btn');
+    try {
+      if (st) st.textContent = 'In ascolto…';
+      if (btn) btn.classList.add('opacity-70');
+      const text = await Speech.listen();
+      const ta = document.getElementById('agenda-voice-text');
+      if (ta) ta.value = text || '';
+      if (st) st.textContent = text ? 'Comando riconosciuto — controlla e tocca Applica' : 'Non ho capito, riprova';
+    } catch (e) {
+      if (st) st.textContent = e.message || 'Errore vocale';
+      App.showToast(e.message || 'Errore vocale', 'error');
+    } finally {
+      if (btn) btn.classList.remove('opacity-70');
+    }
+  },
+
+  applyVoiceCommand() {
+    const ta = document.getElementById('agenda-voice-text');
+    const text = ((ta && ta.value) || '').trim();
+    if (!text) { App.showToast('Nessun comando da applicare', 'error'); return; }
+    const cmd = this.parseVoiceCommand(text);
+    if (!cmd) { App.showToast('Comando non riconosciuto. Tocca un esempio.', 'error'); return; }
+    this.executeVoiceCommand(cmd);
+  },
+
+  parseVoiceCommand(raw) {
+    const t = String(raw).toLowerCase().replace(/\s+/g, ' ').trim();
+    let m;
+    m = t.match(/elimina\s+(?:l'?)?appuntamento\s+(?:di\s+|per\s+|con\s+)?(.+)/);
+    if (m) return { type: 'delete', query: m[1].trim() };
+    m = t.match(/(?:completa|segna\s+come\s+completato)\s+(?:l'?)?appuntamento\s+(?:di\s+|per\s+|con\s+)?(.+)/);
+    if (m) return { type: 'status', status: 'Completato', query: m[1].trim() };
+    m = t.match(/annulla\s+(?:l'?)?appuntamento\s+(?:di\s+|per\s+|con\s+)?(.+)/);
+    if (m) return { type: 'status', status: 'Annullato', query: m[1].trim() };
+    m = t.match(/sposta\s+(?:l'?)?appuntamento\s+(?:di\s+|per\s+|con\s+)?(.+?)\s+a\s+(domani|dopodomani|oggi)(?:\s+alle\s+(\d{1,2})(?::(\d{2}))?)?/);
+    if (m) return { type: 'move', query: m[1].trim(), when: m[2], hour: m[3], minute: m[4] };
+    return null;
+  },
+
+  executeVoiceCommand(cmd) {
+    const appts = DB.getAppointments();
+    const findApt = (q) => {
+      const query = String(q).toLowerCase();
+      return appts.find(a => {
+        const client = a.clientId ? DB.getClientById(a.clientId) : null;
+        return (a.title || '').toLowerCase().includes(query) || (client && (client.name || '').toLowerCase().includes(query));
+      });
+    };
+    const done = (msg) => { this.closeVoiceModal(); this.render(); App.showToast(msg, 'success'); };
+
+    if (cmd.type === 'delete') {
+      const apt = findApt(cmd.query);
+      if (!apt) { App.showToast(`Appuntamento "${cmd.query}" non trovato`, 'error'); return; }
+      if (!confirm(`Eliminare l'appuntamento "${apt.title}"?`)) return;
+      DB.deleteAppointment(apt.id);
+      done('Appuntamento eliminato');
+      return;
+    }
+
+    if (cmd.type === 'status') {
+      const apt = findApt(cmd.query);
+      if (!apt) { App.showToast(`Appuntamento "${cmd.query}" non trovato`, 'error'); return; }
+      apt.status = cmd.status;
+      DB.saveAppointment(apt);
+      done(`Appuntamento segnato come "${cmd.status}"`);
+      return;
+    }
+
+    if (cmd.type === 'move') {
+      const apt = findApt(cmd.query);
+      if (!apt) { App.showToast(`Appuntamento "${cmd.query}" non trovato`, 'error'); return; }
+      let date = apt.date;
+      if (cmd.when === 'oggi') date = this.todayStr();
+      else if (cmd.when === 'domani') date = this.shiftDate(this.todayStr(), 1);
+      else if (cmd.when === 'dopodomani') date = this.shiftDate(this.todayStr(), 2);
+      const time = cmd.hour ? `${String(cmd.hour).padStart(2, '0')}:${cmd.minute || '00'}` : apt.time;
+      if (!confirm(`Spostare "${apt.title}" al ${date}${time ? ' alle ' + time : ''}?`)) return;
+      apt.date = date;
+      if (time) apt.time = time;
+      DB.saveAppointment(apt);
+      this.selectedDate = date;
+      done('Appuntamento spostato');
+      return;
     }
   }
 };

@@ -10,9 +10,9 @@ Sono già loggato nel Play Console.
 
 CONTESTO
 - App: Stima
-- Devo sostituire la versione precedente con una NUOVA versione (versionCode 11, versionName 1.0.10).
+- Devo sostituire la versione precedente con una NUOVA versione (versionCode 12, versionName 1.0.11).
 - Il file da caricare è:
-  C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.10.aab
+  C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.11.aab
 - Contiene diverse correzioni: avvio con dati puliti (niente dati demo), barra di navigazione Android,
   login/cloud riattivato, pulsanti WhatsApp/Email sempre visibili e spunta "Lavoro eseguito".
 
@@ -37,13 +37,13 @@ PROCEDURA
    - Se c'è già il vecchio AAB, scegli di SOSTITUIRLO / AGGIORNARLO (se chiede di scartare
      la bozza, chiedimi prima).
    - Fermati e dimmi di selezionare questo file:
-     C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.10.aab
+     C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.11.aab
 5. Verifica che il Play Console mostri:
-   - versionCode: 11
-   - versionName: 1.0.10
+   - versionCode: 12
+   - versionName: 1.0.11
    (Se mostra ancora 1 / 1.0, dimmelo: significa che è stato caricato il file vecchio.)
 6. Nelle "Note di rilascio" (release notes) scrivi:
-   "Novità: tasto Indietro di Android ora torna alla sezione precedente, guida interattiva sulla casella Eseguito, menù dal logo e suggerimenti per sezione."
+   "Novità: comandi vocali per Listino e Agenda (anche con microfono del telefono), modifica voci e appuntamenti a voce. Incluse le migliorie precedenti."
 7. Salva (Save).
 8. NON inviare in revisione. Mostrami un riepilogo di cosa manca e aspetta la mia conferma
    esplicita prima di procedere.
@@ -62,16 +62,16 @@ NOTE
 Quando Claude te lo chiede, seleziona:
 
 ```
-C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.10.aab
+C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.11.aab
 ```
 
 > ⚠️ **Attenzione**: nella cartella ci sono anche i vecchi AAB. Scegli quello **1.0.5**!
 
 ## ✅ Cosa cambia
 
-- **versionCode 11** (necessario: Google non accetta due volte lo stesso numero)
-- **versionName 1.0.10**
-- Tasto Indietro Android: torna alla sezione precedente
-- Coach mark sulla casella "Eseguito" (spiegazione flusso → Fatture)
-- Menù dal logo + suggerimenti per sezione
-- Include tutte le correzioni precedenti
+- **versionCode 12** (necessario: Google non accetta due volte lo stesso numero)
+- **versionName 1.0.11**
+- Comandi vocali Listino (aumenta/riduci %, IVA, rinomina, elimina, aggiungi)
+- Comandi vocali Agenda (sposta, completa, annulla, elimina appuntamenti)
+- Plugin nativo di riconoscimento vocale (funziona nell'APK)
+- Include tutte le migliorie precedenti
