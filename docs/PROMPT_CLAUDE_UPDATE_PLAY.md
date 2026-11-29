@@ -10,9 +10,9 @@ Sono già loggato nel Play Console.
 
 CONTESTO
 - App: Stima
-- Devo sostituire la versione precedente con una NUOVA versione (versionCode 13, versionName 1.0.12).
+- Devo sostituire la versione precedente con una NUOVA versione (versionCode 14, versionName 1.0.13).
 - Il file da caricare è:
-  C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.12.aab
+  C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.13.aab
 - Contiene diverse correzioni: avvio con dati puliti (niente dati demo), barra di navigazione Android,
   login/cloud riattivato, pulsanti WhatsApp/Email sempre visibili e spunta "Lavoro eseguito".
 
@@ -37,10 +37,10 @@ PROCEDURA
    - Se c'è già il vecchio AAB, scegli di SOSTITUIRLO / AGGIORNARLO (se chiede di scartare
      la bozza, chiedimi prima).
    - Fermati e dimmi di selezionare questo file:
-     C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.12.aab
+     C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.13.aab
 5. Verifica che il Play Console mostri:
-   - versionCode: 13
-   - versionName: 1.0.12
+   - versionCode: 14
+   - versionName: 1.0.13
    (Se mostra ancora 1 / 1.0, dimmelo: significa che è stato caricato il file vecchio.)
 6. Nelle "Note di rilascio" (release notes) scrivi:
    "Novità: piano Free gratuito per sempre (3 clienti, 3 preventivi/mese) e piano Pro. Promo lancio: 4 mesi di Pro gratis per i primi 100 utenti!"
@@ -62,15 +62,15 @@ NOTE
 Quando Claude te lo chiede, seleziona:
 
 ```
-C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.12.aab
+C:\Users\claudio\OneDrive - Polizia di Stato\Desktop\Stima - File Play Store\Stima-1.0.13.aab
 ```
 
 > ⚠️ **Attenzione**: nella cartella ci sono anche i vecchi AAB. Scegli quello **1.0.5**!
 
 ## ✅ Cosa cambia
 
-- **versionCode 13** (necessario: Google non accetta due volte lo stesso numero)
-- **versionName 1.0.12**
+- **versionCode 14** (necessario: Google non accetta due volte lo stesso numero)
+- **versionName 1.0.13**
 - Piano Free (3 clienti, 3 preventivi/mese) + Piano Pro
 - Promo lancio: 4 mesi Pro gratis ai primi 100
 - Banner promo in Dashboard
