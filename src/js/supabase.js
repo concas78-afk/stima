@@ -104,7 +104,6 @@ export const Supabase = {
   },
 
   // Richiede un "posto" nella promo di lancio (contatore atomico su Supabase).
-  // Ritorna { ok, position } dove position è il numero progressivo dell'utente.
   async claimLaunchPromo() {
     const client = await this.getClient();
     if (!client) return { ok: false, reason: 'offline' };
@@ -116,6 +115,23 @@ export const Supabase = {
     } catch (e) {
       return { ok: false, reason: e.message };
     }
+  },
+
+  // ─────────── Preventivi condivisi (accettazione via link) ───────────
+  async createSharedQuote(snapshot) {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'Backend non configurato' };
+    const { data, error } = await client.rpc('create_shared_quote', { p_quote: snapshot });
+    if (error) return { ok: false, reason: error.message };
+    return { ok: true, token: data };
+  },
+
+  async getSharedQuote(token) {
+    const client = await this.getClient();
+    if (!client) return null;
+    const { data, error } = await client.rpc('get_shared_quote', { p_token: token });
+    if (error) return null;
+    return data;
   },
 };
 

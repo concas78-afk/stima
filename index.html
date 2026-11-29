@@ -1019,6 +1019,32 @@
     </div>
   </div>
 
+  <!-- MODALE: LINK PER ACCETTAZIONE -->
+  <div id="accept-link-modal" class="fixed inset-0 z-[78] bg-black/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="link" class="w-5 h-5 text-cyan-600 dark:text-cyan-400"></i>
+          Link per accettazione
+        </h3>
+        <button onclick="QuotesModule.closeAcceptLink()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400">Invia questo link al cliente: potrà leggere il preventivo, firmarlo e accettarlo dal suo telefono.</p>
+      <input id="accept-link-input" readonly class="w-full mt-3 px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl font-mono text-[11px] text-gray-900 dark:text-white outline-none">
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button onclick="QuotesModule.copyAcceptLink()" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-sm font-semibold rounded-xl transition">
+          <i data-lucide="copy" class="w-4 h-4"></i> Copia link
+        </button>
+        <a id="accept-link-wa" target="_blank" rel="noopener" class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition">
+          <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+        </a>
+      </div>
+      <button onclick="QuotesModule.closeAcceptLink()" class="w-full mt-2 px-3 py-2.5 text-sm font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Chiudi</button>
+    </div>
+  </div>
+
   <!-- MODALE: COMANDI VOCALI AGENDA -->
   <div id="agenda-voice-modal" class="fixed inset-0 z-[77] bg-black/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-4">
     <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">

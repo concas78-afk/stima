@@ -10,6 +10,7 @@ import { ClientsModule } from './clients.js';
 import { PdfModule } from './pdf.js';
 import { FatturaPAModule } from './fatturapa.js';
 import { escapeHtml } from './config.js';
+import { Supabase } from './supabase.js';
 
 export const QuotesModule = {
   currentFilter: 'all', // 'all', 'Bozza', 'Inviato', 'Approvato', 'Saldato', 'Rifiutato'
@@ -212,6 +213,9 @@ export const QuotesModule = {
               </a>
               <button onclick="QuotesModule.openEmailModal('${quote.id}')" title="Invia Preventivo via Email" class="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl transition">
                 <i data-lucide="mail" class="w-4 h-4"></i>
+              </button>
+              <button onclick="QuotesModule.sendForAcceptance('${quote.id}')" title="Invia link per accettazione e firma online" class="p-2 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-900/30 rounded-xl transition">
+                <i data-lucide="link" class="w-4 h-4"></i>
               </button>
               <button onclick="QuotesModule.openSignatureModal('${quote.id}')" title="Fai Firmare sullo Schermo" class="p-2 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-xl transition">
                 <i data-lucide="pen-tool" class="w-4 h-4"></i>
@@ -1056,5 +1060,109 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
     }).catch(() => {
       App.showToast('Impossibile copiare negli appunti', 'error');
     });
+  },
+
+  // ============ ACCETTAZIONE VIA LINK ============
+
+  async sendForAcceptance(quoteId) {
+    const quote = DB.getQuoteById(quoteId);
+    if (!quote) return;
+    if (!App.requirePro("L'accettazione online del preventivo")) return;
+    const client = DB.getClientById(quote.clientId) || {};
+    const settings = DB.getSettings();
+    const totals = DB.calculateQuoteTotals(quote, settings.taxRegime === 'forfettario');
+    const snapshot = {
+      number: quote.number,
+      date: quote.date,
+      dueDate: quote.dueDate,
+      clientName: client.name || '',
+      clientCompany: client.company || '',
+      clientAddress: client.address || '',
+      businessName: settings.businessName || '',
+      ownerName: settings.ownerName || '',
+      phone: settings.phone || '',
+      email: settings.email || '',
+      items: quote.items || [],
+      subtotal: totals.subtotal,
+      vatTotal: totals.taxTotal,
+      grandTotal: totals.grandTotal,
+      notes: quote.notes || ''
+    };
+    App.showToast('Creo il link…', 'info');
+    let res;
+    try {
+      res = await Supabase.createSharedQuote(snapshot);
+    } catch (e) {
+      res = { ok: false };
+    }
+    if (!res || !res.ok || !res.token) {
+      App.showToast('Impossibile creare il link: serve la connessione al cloud.', 'error');
+      return;
+    }
+    const q = DB.getQuoteById(quoteId);
+    q.sharedToken = res.token;
+    q.sharedAt = new Date().toISOString();
+    DB.saveQuote(q);
+    this._showAcceptanceLink(res.token, quote, client);
+  },
+
+  _showAcceptanceLink(token, quote, client) {
+    const link = `${location.origin}/accetta.html?token=${token}`;
+    const modal = document.getElementById('accept-link-modal');
+    const input = document.getElementById('accept-link-input');
+    const wa = document.getElementById('accept-link-wa');
+    if (input) input.value = link;
+    if (wa) {
+      const txt = encodeURIComponent(`Gentile ${client.name || 'cliente'}, ecco il preventivo n. ${quote.number}. Puoi leggerlo e firmarlo qui: ${link}`);
+      const phone = (client.phone || '').replace(/[^0-9+]/g, '').replace('+', '');
+      wa.href = phone ? `https://wa.me/${phone}?text=${txt}` : `https://wa.me/?text=${txt}`;
+    }
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    if (window.lucide) lucide.createIcons();
+  },
+
+  closeAcceptLink() {
+    const modal = document.getElementById('accept-link-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  copyAcceptLink() {
+    const input = document.getElementById('accept-link-input');
+    if (!input) return;
+    navigator.clipboard.writeText(input.value)
+      .then(() => App.showToast('Link copiato!', 'success'))
+      .catch(() => App.showToast('Impossibile copiare', 'error'));
+  },
+
+  async checkAcceptances() {
+    const pending = DB.getQuotes().filter(q => q.sharedToken && q.status !== 'Approvato' && q.status !== 'Saldato');
+    if (!pending.length) return;
+    let changed = false;
+    for (const item of pending) {
+      let row = null;
+      try { row = await Supabase.getSharedQuote(item.sharedToken); } catch (e) { row = null; }
+      if (row && row.accepted_at) {
+        const quote = DB.getQuoteById(item.id);
+        if (quote) {
+          quote.status = 'Approvato';
+          if (row.signature) quote.signatureData = row.signature;
+          quote.acceptedAt = row.accepted_at;
+          quote.acceptedName = row.accepted_name || '';
+          DB.saveQuote(quote);
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.render();
+      App.renderDashboard();
+      App.showToast('Un cliente ha accettato un preventivo! ✅', 'success');
+    }
   }
 };

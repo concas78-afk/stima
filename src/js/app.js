@@ -428,7 +428,7 @@ export const App = {
     if (activeView) {
       activeView.classList.remove('hidden');
       if (tabId === 'dashboard') this.renderDashboard();
-      if (tabId === 'quotes') QuotesModule.render();
+      if (tabId === 'quotes') { QuotesModule.render(); setTimeout(() => QuotesModule.checkAcceptances && QuotesModule.checkAcceptances(), 600); }
       if (tabId === 'invoices') InvoicesModule.render();
       if (tabId === 'clients') ClientsModule.render();
       if (tabId === 'pricebook') PricebookModule.render();

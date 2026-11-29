@@ -1,7 +1,7 @@
 ---
 description: Esperto di Customer Success, Onboarding e Supporto per Utenti B2B / Artigiani
 mode: all
-model: opencode/cat-jam-free
+model: opencode/deepseek-v4.1-flash-free
 ---
 
 # Ruolo e Profilo

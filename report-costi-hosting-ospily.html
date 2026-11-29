@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ospily — Report costi hosting e agenti AI</title>
+<style>
+  :root{
+    --ink:#12151c; --muted:#5b6472; --line:#e2e6ee; --bg:#f6f7fb;
+    --accent:#1f4fd8; --good:#0f7a4d; --warn:#a86200; --bad:#b3261e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55;font-size:15px}
+  .page{max-width:1000px;margin:0 auto;padding:40px 28px 80px}
+  header.hero{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 32px 26px;margin-bottom:22px}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:31px;line-height:1.2;margin:8px 0 6px}
+  .sub{color:var(--muted);margin:0}
+  .meta{margin-top:16px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+  h2{font-size:21px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:16px;margin:22px 0 8px}
+  p{margin:8px 0}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0}
+  .verdict{border-left:4px solid var(--good)}
+  .warnbox{border-left:4px solid var(--warn);background:#fffdf7}
+  .badbox{border-left:4px solid var(--bad);background:#fff8f7}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;background:#fff}
+  th,td{padding:9px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#eef1f8;font-weight:600;font-size:13px}
+  td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:700;background:#f4f7ff}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em}
+  .t-good{background:#e6f5ec;color:var(--good)}
+  .t-warn{background:#fdf0db;color:var(--warn)}
+  .t-bad{background:#fbe9e7;color:var(--bad)}
+  ul{margin:8px 0 8px 20px;padding:0}
+  li{margin:5px 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .n{font-size:24px;font-weight:800;margin:2px 0}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  code{background:#eef1f8;padding:1px 5px;border-radius:4px;font-size:13px}
+  .small{font-size:13px;color:var(--muted)}
+  .formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;background:#0f1420;color:#e8edf7;padding:12px 14px;border-radius:10px;overflow-x:auto}
+  footer{margin-top:40px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+  @media (max-width:760px){
+    .grid,.grid3{grid-template-columns:1fr}
+    .page{padding:20px 14px 60px}
+    h1{font-size:24px}
+    table{font-size:13px}
+  }
+  @media print{
+    body{background:#fff;font-size:11pt}
+    .page{max-width:none;padding:0}
+    header.hero,.card{break-inside:avoid}
+    h2{break-after:avoid}
+    table{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+  <div class="kicker">Report decisionale · Ospily</div>
+  <h1>Quanto costa davvero gestire Ospily:<br>Replit contro Railway + Cloudflare + Neon</h1>
+  <p class="sub">Simulazioni su tre livelli di traffico, costi nascosti, costo degli agenti AI per modificare il codice e una regola di decisione.</p>
+  <div class="meta">
+    Prezzi ufficiali consultati il 23 ottobre 2026 · Valuta: USD · IVA esclusa<br>
+    Fonti: railway.com/pricing · neon.com/pricing · docs.replit.com/billing/deployment-pricing · developers.cloudflare.com/workers/platform/pricing
+  </div>
+</header>
+
+<div class="card verdict">
+  <h2 style="margin-top:0;border:0;padding:0">La risposta in tre righe</h2>
+  <p><strong>Nella fase attuale Replit costa circa 19 $/mese in più, ma ti fa risparmiare tempo.</strong> A 2.000 commercianti restano vicine (172 $ contro 219 $/mese): non è il prezzo a decidere, è il rischio.</p>
+  <p><strong>Regola pratica:</strong> resta su Replit finché la spesa di piattaforma resta sotto ~60 $/mese e non ti serve un database con backup point-in-time in Europa. Sopra quella soglia, o al primo incidente serio, sposta l'API su Railway + Neon: è lavoro di 1–2 giorni, non un progetto.</p>
+</div>
+
+<h2>1. Cosa stiamo confrontando</h2>
+
+<div class="grid">
+  <div class="card">
+    <h3 style="margin-top:0">A · Cloudflare + Railway + Neon</h3>
+    <ul>
+      <li><strong>Cloudflare</strong>: DNS, proxy, sito statico su Pages, eventuale R2 per le immagini</li>
+      <li><strong>Railway</strong>: container Node/Express dell'API, pagato al secondo su RAM e CPU realmente usate</li>
+      <li><strong>Neon</strong>: Postgres serverless, si spegne da solo, branching e point-in-time</li>
+    </ul>
+    <p class="small">Tre pannelli di controllo, tre fatture, ma ogni pezzo è sostituibile.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">B · Replit</h3>
+    <ul>
+      <li><strong>Replit Core/Pro</strong>: abbonamento con crediti mensili</li>
+      <li><strong>Autoscale Deployment</strong>: API + sito, paga solo quando serve</li>
+      <li><strong>Replit Postgres</strong>: database gestito nello stesso ambiente</li>
+    </ul>
+    <p class="small">Un solo posto dove guardare, ma il database si paga a ora di attività: è la voce che può sorprenderti.</p>
+  </div>
+</div>
+
+<h2>2. Le tariffe che contano (ottobre 2026)</h2>
+
+<table>
+  <thead><tr><th>Voce</th><th>Prezzo</th><th>Come si traduce</th></tr></thead>
+  <tbody>
+    <tr><td>Railway · RAM</td><td class="num">$0,00000386 / GB-s</td><td class="num">≈ $10,14 / GB-mese</td></tr>
+    <tr><td>Railway · CPU</td><td class="num">$0,00000772 / vCPU-s</td><td class="num">≈ $20,29 / vCPU-mese</td></tr>
+    <tr><td>Railway · disco</td><td class="num">$0,00000006 / GB-s</td><td class="num">≈ $0,16 / GB-mese</td></tr>
+    <tr><td>Railway · traffico uscente</td><td class="num">$0,05 / GB</td><td class="num">50 GB = $2,50</td></tr>
+    <tr><td>Railway · piano</td><td class="num">Hobby $5 · Pro $20</td><td>minimo di spesa, include crediti</td></tr>
+    <tr><td>Neon · Free</td><td class="num">$0</td><td>100 CU-h e 1 GB per progetto</td></tr>
+    <tr><td>Neon · Launch</td><td class="num">$0,106 / CU-h + $0,35 / GB-mese</td><td>spesa tipica dichiarata: $15/mese</td></tr>
+    <tr><td>Neon · Scale</td><td class="num">$0,222 / CU-h + $0,35 / GB-mese</td><td>per carichi alti e sempre attivi</td></tr>
+    <tr><td>Cloudflare · Pages/DNS</td><td class="num">$0</td><td>Workers solo se sposti l'API: $5/mese</td></tr>
+    <tr><td>Replit · Autoscale base</td><td class="num">$1–2 / mese</td><td>per deployment</td></tr>
+    <tr><td>Replit · compute</td><td class="num">$0,60 / milione di unità</td><td>≈ 10–15 unità per richiesta API</td></tr>
+    <tr><td>Replit · richieste</td><td class="num">$0,40 / milione</td><td>irrilevante fino a milioni</td></tr>
+    <tr><td>Replit · traffico uscente</td><td class="num">$0,05 / GiB</td><td>come Railway</td></tr>
+    <tr><td>Replit · Postgres</td><td class="num">$0,16 / ora di calcolo + $0,35 / GiB-mese</td><td>si spegne dopo 5 minuti di inattività</td></tr>
+    <tr><td>Replit · disco app</td><td class="num">$0,015 / GiB-mese</td><td>foto e PDF</td></tr>
+  </tbody>
+</table>
+
+<p class="small">Attenzione a due trappole: il database Replit costa <strong>117 $/mese se resta acceso 730 ore</strong>; l'Autoscale costa poco per richiesta ma le unità di calcolo crescono con query lente e cold start.</p>
+
+<h2>3. Le tre simulazioni</h2>
+
+<div class="grid3">
+  <div class="kpi"><div class="l">Pilota</div><div class="n">50</div><div class="small">commercianti · 500 turisti/mese<br>20.000 richieste API</div></div>
+  <div class="kpi"><div class="l">Crescita</div><div class="n">300</div><div class="small">commercianti · 5.000 turisti/mese<br>300.000 richieste API</div></div>
+  <div class="kpi"><div class="l">Scala</div><div class="n">2.000</div><div class="small">commercianti · 50.000 turisti/mese<br>3.000.000 richieste API</div></div>
+</div>
+
+<h3>Scenario 1 · Pilota (primi 3 mesi)</h3>
+<table>
+  <thead><tr><th>Voce</th><th class="num">A · CF+Railway+Neon</th><th class="num">B · Replit</th></tr></thead>
+  <tbody>
+    <tr><td>Railway (uso effettivo, minimo Hobby $5)</td><td class="num">$6,49</td><td class="num">—</td></tr>
+    <tr><td>Replit Core</td><td class="num">—</td><td class="num">$20,00</td></tr>
+    <tr><td>Calcolo API</td><td class="num">incluso sopra</td><td class="num">$2,40</td></tr>
+    <tr><td>Database</td><td class="num">$0 (Neon Free)</td><td class="num">$3,37</td></tr>
+    <tr><td>Storage immagini (5 GB)</td><td class="num">$0,08 (R2)</td><td class="num">$0,08</td></tr>
+    <tr><td>CDN / DNS</td><td class="num">$0</td><td class="num">incluso</td></tr>
+    <tr class="total"><td>Totale mensile</td><td class="num">≈ $7</td><td class="num">≈ $26</td></tr>
+    <tr><td>Totale annuo (a regime)</td><td class="num">≈ $79</td><td class="num">≈ $310</td></tr>
+  </tbody>
+</table>
+<p class="small"><strong>Lettura:</strong> 231 $/anno di differenza. Sono due ore del tuo tempo. Se Replit ti evita anche solo un pomeriggio di configurazione all'anno, ha già vinto.</p>
+
+<h3>Scenario 2 · Crescita (300 commercianti)</h3>
+<table>
+  <thead><tr><th>Voce</th><th class="num">A · CF+Railway+Neon</th><th class="num">B · Replit</th></tr></thead>
+  <tbody>
+    <tr><td>Railway (uso effettivo)</td><td class="num">$16,47</td><td class="num">—</td></tr>
+    <tr><td>Replit Core</td><td class="num">—</td><td class="num">$20,00</td></tr>
+    <tr><td>Calcolo API</td><td class="num">incluso sopra</td><td class="num">$4,28</td></tr>
+    <tr><td>Database</td><td class="num">$17,65 (Neon Launch, ~150 CU-h)</td><td class="num">$21,75 (~125 ore attive)</td></tr>
+    <tr><td>Storage immagini (50 GB)</td><td class="num">incluso sopra</td><td class="num">$0,75</td></tr>
+    <tr><td>Traffico uscente (50 GB)</td><td class="num">incluso sopra</td><td class="num">$2,50</td></tr>
+    <tr class="total"><td>Totale mensile</td><td class="num">≈ $34</td><td class="num">≈ $49</td></tr>
+    <tr><td>Totale annuo (a regime)</td><td class="num">≈ $409</td><td class="num">≈ $591</td></tr>
+  </tbody>
+</table>
+<p class="small"><strong>Lettura:</strong> ancora vicini. Qui però inizia a contare il tempo di manutenzione: su Railway+Neon gli aggiornamenti di Postgres e i backup sono un comando; su Replit restano a carico tuo.</p>
+
+<h3>Scenario 3 · Scala (2.000 commercianti)</h3>
+<table>
+  <thead><tr><th>Voce</th><th class="num">A · CF+Railway+Neon</th><th class="num">B · Replit</th></tr></thead>
+  <tbody>
+    <tr><td>Railway (RAM, CPU, disco, traffico)</td><td class="num">$75,89</td><td class="num">—</td></tr>
+    <tr><td>Replit Pro</td><td class="num">—</td><td class="num">$100,00</td></tr>
+    <tr><td>Calcolo API (base + unità + richieste)</td><td class="num">incluso sopra</td><td class="num">$24,80</td></tr>
+    <tr><td>Database</td><td class="num">$95,80 (Neon Scale, ~400 CU-h)</td><td class="num">$71,00 (~400 ore attive)</td></tr>
+    <tr><td>Traffico uscente (400 GB)</td><td class="num">incluso sopra</td><td class="num">$20,00</td></tr>
+    <tr><td>Storage immagini (200 GB)</td><td class="num">incluso sopra</td><td class="num">$3,00</td></tr>
+    <tr class="total"><td>Totale mensile</td><td class="num">≈ $172</td><td class="num">≈ $219</td></tr>
+    <tr><td>Totale annuo (a regime)</td><td class="num">≈ $2.060</td><td class="num">≈ $2.626</td></tr>
+  </tbody>
+</table>
+<p class="small"><strong>Lettura:</strong> differenza 47 $/mese, cioè il 27%. Non è una ragione sufficiente per migrare. Lo diventano il database acceso 24/7 (+46 $/mese su Replit) e la necessità di backup point-in-time.</p>
+
+<h3>Il numero che pesa più di tutti: il database sempre acceso</h3>
+<table>
+  <thead><tr><th>Ore di database al mese</th><th class="num">Replit Postgres</th><th class="num">Neon Launch</th></tr></thead>
+  <tbody>
+    <tr><td>100 h (uso a raffica)</td><td class="num">$16</td><td class="num">$10,60</td></tr>
+    <tr><td>300 h (giornata lavorativa)</td><td class="num">$48</td><td class="num">$31,80</td></tr>
+    <tr><td>730 h (sempre acceso)</td><td class="num">$117</td><td class="num">$77,40</td></tr>
+  </tbody>
+</table>
+<p class="small">Su Neon paghi il tempo di calcolo effettivo con autoscaling; su Replit paghi ogni ora in cui il database è sveglio. Se un cron o un health check lo tiene acceso, la bolletta cambia faccia senza che tu te ne accorga.</p>
+
+<h2>4. I costi che nessuno mette nel preventivo</h2>
+
+<div class="grid">
+  <div class="card">
+    <h3 style="margin-top:0">Replit</h3>
+    <ul>
+      <li><span class="tag t-bad">Alto</span> <strong>Lock-in</strong>: niente remote Git nativo, deploy solo da workspace</li>
+      <li><span class="tag t-bad">Alto</span> <strong>Segreti</strong>: <code>DEEPSEEK_API_KEY</code> in chiaro in <code>.replit</code> — da ruotare</li>
+      <li><span class="tag t-warn">Medio</span> <strong>Backup</strong>: dump manuale, nessun point-in-time incluso</li>
+      <li><span class="tag t-warn">Medio</span> <strong>Regione</strong>: da verificare dove risiedono i dati (rilevante GDPR)</li>
+      <li><span class="tag t-good">Basso</span> <strong>Manutenzione</strong>: un solo pannello, aggiornamenti inclusi</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Railway + Neon + Cloudflare</h3>
+    <ul>
+      <li><span class="tag t-good">Basso</span> <strong>Lock-in</strong>: Postgres standard, <code>pg_dump</code>, immagini Docker</li>
+      <li><span class="tag t-good">Basso</span> <strong>Backup</strong>: point-in-time su Neon, regioni UE</li>
+      <li><span class="tag t-good">Basso</span> <strong>Sicurezza</strong>: secret nel pannello, non nel repo</li>
+      <li><span class="tag t-warn">Medio</span> <strong>Complessità</strong>: tre fatture, tre dashboard, tre punti di rottura</li>
+      <li><span class="tag t-warn">Medio</span> <strong>Migrazione</strong>: 1–2 giorni la prima volta</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card warnbox">
+  <h3 style="margin-top:0">Il costo che non è in nessuna fattura</h3>
+  <p>Se il tuo tempo vale 30 €/ora e Replit ti fa risparmiare 3 ore al mese tra deploy, backup e diagnosi, sono <strong>90 €/mese</strong>: tre volte la differenza di prezzo. Se invece perdi mezza giornata ogni volta che il deploy si rompe per il lockfile pnpm, la convenienza si inverte.</p>
+  <p class="small">Domanda onesta da farsi: quante volte negli ultimi 30 giorni hai dovuto sistemare l'infrastruttura invece del prodotto?</p>
+</div>
+
+<h2>5. Quanto costano gli agenti AI per modificare il codice</h2>
+
+<p>Questa voce è <strong>separata dall'hosting</strong>: la paghi a DeepSeek per i token, non a Replit. Ma è giusto metterla nel conto, perché è il costo variabile che cresce con il numero di modifiche.</p>
+
+<table>
+  <thead><tr><th>Modello</th><th class="num">Input / 1M</th><th class="num">Output / 1M</th><th>Uso previsto</th></tr></thead>
+  <tbody>
+    <tr><td>DeepSeek V4 Pro</td><td class="num">$0,66</td><td class="num">$1,98</td><td>orchestrator, fiscalista</td></tr>
+    <tr><td>DeepSeek Flash</td><td class="num">$0,15</td><td class="num">$0,60</td><td>backend, QA, UI, mobile, legale</td></tr>
+    <tr><td>Modelli gratuiti OpenCode</td><td class="num">$0</td><td class="num">$0</td><td>growth, customer success</td></tr>
+  </tbody>
+</table>
+
+<h3>Costo per singola modifica</h3>
+<table>
+  <thead><tr><th>Tipo di lavoro</th><th class="num">Token (in/out)</th><th class="num">Costo stimato</th><th>Esempio</th></tr></thead>
+  <tbody>
+    <tr><td>Ritocco</td><td class="num">40k / 5k</td><td class="num">$0,03</td><td>testo, colore, validazione</td></tr>
+    <tr><td>Modifica media</td><td class="num">300k / 40k</td><td class="num">$0,20 – 0,60</td><td>schermata nuova, endpoint, migrazione</td></tr>
+    <tr><td>Funzionalità completa</td><td class="num">1,5M / 150k</td><td class="num">$1,50 – 3,00</td><td>programma fidelity end-to-end</td></tr>
+    <tr><td>Debug difficile (con tentativi)</td><td class="num">800k / 80k</td><td class="num">$1,00 – 4,00</td><td>build che fallisce, race condition</td></tr>
+  </tbody>
+</table>
+
+<h3>Budget mensile degli agenti</h3>
+<table>
+  <thead><tr><th>Profilo di lavoro</th><th class="num">Volume mensile</th><th class="num">Costo token</th><th class="num">+ Hosting B</th><th class="num">Totale</th></tr></thead>
+  <tbody>
+    <tr><td>Leggero</td><td>20 ritocchi, 6 medie, 1 grande</td><td class="num">≈ $6</td><td class="num">$26</td><td class="num">≈ $32</td></tr>
+    <tr><td>Normale</td><td>50 ritocchi, 15 medie, 4 grandi</td><td class="num">≈ $17</td><td class="num">$26</td><td class="num">≈ $43</td></tr>
+    <tr><td>Intenso</td><td>100 ritocchi, 40 medie, 10 grandi</td><td class="num">≈ $55</td><td class="num">$26</td><td class="num">≈ $81</td></tr>
+  </tbody>
+</table>
+
+<div class="card">
+  <p style="margin-top:0"><strong>Tre leve per dimezzare il costo token, senza perdere qualità:</strong></p>
+  <ul>
+    <li>Usa il Pro solo per <em>decidere</em> (analisi, debug, architettura) e Flash per <em>eseguire</em>: già fatto con la nuova assegnazione degli agenti.</li>
+    <li>Una sessione per tema: le sessioni lunghe riportano tutto il contesto a ogni messaggio, e lo paghi ogni volta.</li>
+    <li>Non far rileggere tutto il repository: chiedi file specifici. Il contesto è la voce più cara.</li>
+  </ul>
+</div>
+
+<h2>6. Confronto annuale, con la rampa di crescita</h2>
+
+<p>Ipotesi: 3 mesi da pilota, 6 mesi da crescita, 3 mesi da scala.</p>
+
+<table>
+  <thead><tr><th>Voce</th><th class="num">A · CF+Railway+Neon</th><th class="num">B · Replit</th></tr></thead>
+  <tbody>
+    <tr><td>Hosting, primo anno</td><td class="num">≈ $740</td><td class="num">≈ $1.030</td></tr>
+    <tr><td>Token agenti (profilo normale)</td><td class="num">≈ $204</td><td class="num">≈ $204</td></tr>
+    <tr><td>Dominio</td><td class="num">≈ $12</td><td class="num">≈ $12</td></tr>
+    <tr><td>Apple Developer</td><td class="num">$99</td><td class="num">$99</td></tr>
+    <tr><td>Google Play (una tantum)</td><td class="num">$25</td><td class="num">$25</td></tr>
+    <tr class="total"><td>Totale primo anno</td><td class="num">≈ $1.080</td><td class="num">≈ $1.370</td></tr>
+    <tr><td>Differenza</td><td class="num">—</td><td class="num">+ $290 (+27%)</td></tr>
+  </tbody>
+</table>
+
+<div class="card verdict">
+  <p style="margin:0"><strong>290 $ l'anno sono 24 $ al mese.</strong> Meno di un'ora di consulenza. Se la scelta la fai sul prezzo, stai ottimizzando la variabile sbagliata: decidi su rischio, tempo e portabilità.</p>
+</div>
+
+<h2>7. La regola di decisione</h2>
+
+<table>
+  <thead><tr><th>Situazione</th><th>Scelta</th><th>Perché</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Sei in pilota, meno di 300 commercianti, vuoi velocità</td>
+      <td><span class="tag t-good">Resta su Replit</span></td>
+      <td>Costo extra irrisorio, un solo ambiente, zero migrazioni</td>
+    </tr>
+    <tr>
+      <td>La spesa Replit supera 60 $/mese per due mesi</td>
+      <td><span class="tag t-warn">Valuta migrazione</span></td>
+      <td>A quel punto Railway+Neon costa meno e scalano meglio</td>
+    </tr>
+    <tr>
+      <td>Il database resta acceso oltre 300 ore/mese</td>
+      <td><span class="tag t-warn">Migra il DB su Neon</span></td>
+      <td>Puoi tenere l'API su Replit e spostare solo Postgres</td>
+    </tr>
+    <tr>
+      <td>Ti serve point-in-time recovery o dati in UE</td>
+      <td><span class="tag t-bad">Migra su Railway+Neon</span></td>
+      <td>Requisito di conformità, non ottimizzazione di costo</td>
+    </tr>
+    <tr>
+      <td>Deploy rotto più di una volta al mese</td>
+      <td><span class="tag t-bad">Migra su Railway</span></td>
+      <td>Il tempo perso vale più di qualsiasi differenza di prezzo</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8. Se decidi di migrare: quanto costa farlo</h2>
+
+<div class="card">
+  <ul>
+    <li><strong>Giorno 1</strong>: crea progetto Neon (regione UE), <code>pg_dump</code> da Replit, <code>pg_restore</code> su Neon, verifica conteggi su commercianti, turisti, preventivi.</li>
+    <li><strong>Giorno 1</strong>: Railway, collega il repo GitHub, variabili d'ambiente, health check su <code>/api/healthz</code>, dominio <code>api.ospily.it</code>.</li>
+    <li><strong>Giorno 2</strong>: Cloudflare DNS, Pages per il frontend, R2 per le foto, test end-to-end, spegnimento del vecchio.</li>
+    <li><strong>Costo agenti</strong>: 5–10 $ di token. <strong>Costo tempo</strong>: 8–16 ore.</li>
+  </ul>
+  <p class="small">Il codice non cambia: è Node + Postgres. La migrazione è un esercizio di configurazione, non di riscrittura. Per questo conviene tenerla come opzione aperta, non come paura.</p>
+</div>
+
+<h2>9. Le tre cose da fare subito, indipendenti dalla scelta</h2>
+
+<div class="card warnbox">
+  <ol>
+    <li><strong>Ruota <code>DEEPSEEK_API_KEY</code></strong> e togli la chiave da <code>.replit</code>: oggi è in chiaro nel repository.</li>
+    <li><strong>Automatizza il backup</strong> del database: un dump giornaliero su storage esterno. Su Replit non è incluso, e senza backup nessun risparmio ha senso.</li>
+    <li><strong>Guarda il pannello di consumo Replit</strong> per una settimana: ore di database e unità di calcolo reali. Le simulazioni qui sopra sono stime; i tuoi numeri valgono più di qualsiasi modello.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Come ricalcolare con i tuoi numeri</h3>
+  <div class="formula">
+Replit Autoscale = 2 + (richieste × unità_per_richiesta / 1.000.000 × 0,60)
+                        + (richieste / 1.000.000 × 0,40)
+                        + (GB_uscenti × 0,05)
+
+Replit Postgres = ore_attive × 0,16 + GB_archiviati × 0,35
+
+Railway = GB_RAM × 10,14 + vCPU_medi × 20,29
+          + GB_disco × 0,16 + GB_uscenti × 0,05
+
+Neon Launch = CU_h × 0,106 + GB × 0,35
+Neon Scale  = CU_h × 0,222 + GB × 0,35
+  </div>
+  <p class="small" style="margin-bottom:0">Una richiesta API di Ospily consuma in media 10–15 unità di calcolo Replit. Se le tue query sono più pesanti, usa 20 e rifai il conto.</p>
+</div>
+
+<h2>10. Giudizio finale</h2>
+
+<div class="card verdict">
+  <p><strong>Non migrare adesso.</strong> Con 217 commercianti e traffico da pilota, Replit costa 26 $/mese e ti sta già dando quello che ti serve: un posto solo, deploy rapido, database accanto al codice. Spostare tutto oggi significa spendere due giorni e introdurre tre nuovi punti di rottura per risparmiare 19 $/mese.</p>
+  <p><strong>Prepara però l'uscita.</strong> Tieni il codice su GitHub allineato, i segreti fuori dal repository, il database scaricabile con un comando. Se un giorno la bolletta sale o ti serve una regione europea, la migrazione deve restare un pomeriggio di lavoro, non un salvataggio dell'ultimo minuto.</p>
+  <p style="margin-bottom:0"><strong>La vera ottimizzazione non è l'hosting: è smettere di pagare token per far rileggere lo stesso contesto.</strong> Con l'assegnazione attuale (2 agenti su Pro, 6 su Flash, 3 gratuiti) il costo per modifica è già sceso sotto il dollaro nella maggior parte dei casi.</p>
+</div>
+
+<footer>
+  Report generato il 23 ottobre 2026 · I prezzi cambiano: prima di decidere, ricontrolla le quattro pagine ufficiali linkate in testa.<br>
+  Stime di traffico e token dichiarate nel testo, non misurate: servono a confrontare le due strade, non a prevedere la fattura.
+</footer>
+
+</div>
+</body>
+</html>

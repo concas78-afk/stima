@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Ospily - Verifica post-deploy 22/10/2026</title>
+<style>
+  @page { size: A4; margin: 13mm 11mm 14mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 9.6pt; line-height: 1.35; color: #111; margin: 0; padding: 18px 22px;
+    background: #fff;
+  }
+  h1 { font-size: 18pt; margin: 0 0 2px 0; letter-spacing: -0.2px; }
+  h2 {
+    font-size: 12pt; margin: 16px 0 6px 0; padding: 5px 8px;
+    background: #eef2f7; border-left: 4px solid #2563eb; border-radius: 3px;
+  }
+  h3 { font-size: 10.5pt; margin: 10px 0 4px 0; }
+  .sub { color: #555; font-size: 9pt; margin: 0 0 10px 0; }
+  .meta { border: 1px solid #bbb; border-radius: 5px; padding: 8px 10px; margin: 10px 0 4px 0; font-size: 9pt; }
+  .meta span { display: inline-block; margin-right: 18px; }
+  .meta b { font-weight: 600; }
+  .alert { border: 1px solid #b91c1c; background: #fef2f2; color: #7f1d1d; padding: 8px 10px; border-radius: 5px; margin: 10px 0; font-size: 9pt; }
+  .alert b { text-transform: uppercase; letter-spacing: .3px; font-size: 8.5pt; }
+  .note { border: 1px solid #92400e; background: #fffbeb; color: #78350f; padding: 7px 10px; border-radius: 5px; margin: 8px 0; font-size: 8.8pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 10px 0; }
+  th, td { border: 1px solid #c9d1db; padding: 3px 5px; vertical-align: top; text-align: left; }
+  th { background: #f3f6fa; font-size: 8.4pt; text-transform: uppercase; letter-spacing: .3px; color: #334155; }
+  td { font-size: 9pt; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  .id { width: 26px; font-weight: 700; color: #1d4ed8; white-space: nowrap; }
+  .chk { width: 30px; text-align: center; }
+  .box { display: inline-block; width: 11px; height: 11px; border: 1.4px solid #333; border-radius: 2px; }
+  .note-col { width: 92px; }
+  .small { font-size: 8.4pt; color: #475569; }
+  .legend { font-size: 8.6pt; color: #334155; margin: 6px 0 0 0; }
+  .legend .box { width: 9px; height: 9px; margin-right: 3px; }
+  .sig { margin-top: 14px; border: 1px solid #bbb; border-radius: 5px; padding: 8px 10px; }
+  .sig table { border: 0; margin: 0; }
+  .sig td { border: 0; padding: 10px 6px 2px 6px; }
+  .line { border-bottom: 1px solid #333; height: 18px; }
+  .pagebreak { break-before: page; page-break-before: always; }
+  @media print {
+    body { padding: 0; }
+    h2 { break-after: avoid; page-break-after: avoid; }
+    a { color: inherit; text-decoration: none; }
+    .noprint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Ospily &mdash; Verifica post-deploy</h1>
+<p class="sub">
+  Checklist funzionale per il rilascio su Replit del 22/10/2026.<br>
+  Segna un esito per ogni riga. Una riga &egrave; &ldquo;superata&rdquo; solo se il risultato osservato coincide con quello atteso.
+</p>
+
+<div class="meta">
+  <span><b>Ambiente:</b> produzione Replit &mdash; app.ospily.it</span>
+  <span><b>Commit:</b> fb41103</span><br>
+  <span><b>Data test:</b> ____ / ____ / 2026</span>
+  <span><b>Eseguito da:</b> ______________________</span>
+  <span><b>Dispositivo:</b> ______________________</span>
+</div>
+
+<p class="legend">
+  <span class="box"></span> OK = funziona come atteso &nbsp;&nbsp;
+  <span class="box"></span> KO = non funziona / errore &nbsp;&nbsp;
+  <span class="box"></span> N/D = non verificabile in questa fase
+</p>
+
+<div class="alert">
+  <b>Prima di iniziare</b><br>
+  Il codice nuovo &egrave; online e le rotte fidelity rispondono, ma <b>/api/partner/public restituisce 404</b>:
+  il deployment non riceve la variabile <code>PARTNER_MANUAL_MODE=true</code>.
+  Finché non viene aggiunta nelle impostazioni di pubblicazione, le sezioni <b>G</b> (iscrizione partner) e parte di <b>I</b> (admin partner)
+  non sono eseguibili: vanno segnate N/D e riprovate dopo.
+</div>
+
+<!-- ============================================================ -->
+<h2>A. Deploy e salute del sistema</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">A1</td>
+    <td>Apri <span class="small">https://app.ospily.it/api/healthz</span></td>
+    <td>Risponde <code>{"status":"ok"}</code> con HTTP 200</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">A2</td>
+    <td>Apri <span class="small">https://app.ospily.it/api/merchant/loyalty-program</span> senza login</td>
+    <td>HTTP 401 (la rotta esiste e richiede autenticazione)</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">A3</td>
+    <td>Apri <span class="small">https://app.ospily.it/api/partner/public</span></td>
+    <td>HTTP 200 con <code>"enabled":true</code> e <code>"manualMode":true</code></td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="small">Oggi 404</td></tr>
+
+  <tr><td class="id">A4</td>
+    <td>Apri <span class="small">https://app.ospily.it/admin</span></td>
+    <td>Carica la schermata di login admin, senza errori</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">A5</td>
+    <td>Naviga l&rsquo;app per 2 minuti con la console del browser aperta (F12)</td>
+    <td>Nessun errore rosso, nessun 500 nelle chiamate API</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>B. App turista &mdash; funzioni di base</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">B1</td>
+    <td>Apri la home dell&rsquo;app</td>
+    <td>Si carica l&rsquo;elenco delle attivit&agrave; vicine; il banner riepiloga il luogo e le attivit&agrave; disponibili</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B2</td>
+    <td>Consenti la posizione GPS al primo avvio</td>
+    <td>La posizione viene rilevata e le distanze compaiono nelle schede</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B3</td>
+    <td>Inserisci un indirizzo valido (es. &ldquo;Via Roma 12, Firenze&rdquo;) e conferma</td>
+    <td>L&rsquo;indirizzo viene geolocalizzato, si prosegue e le distanze sono corrette</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B4</td>
+    <td>Inserisci un indirizzo inesistente (es. &ldquo;qwertyuiop&rdquo;) e conferma</td>
+    <td>Compare &ldquo;Non riesco a trovare le coordinate&hellip;&rdquo; e <b>non</b> si prosegue; nessun risultato vuoto</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="small">Fix di oggi</td></tr>
+
+  <tr><td class="id">B5</td>
+    <td>Prova i filtri (categoria, distanza) e l&rsquo;ordinamento</td>
+    <td>I risultati cambiano in modo coerente, senza errori</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B6</td>
+    <td>Impostazioni &rarr; tema: Automatico / Chiaro / Scuro; poi riavvia l&rsquo;app</td>
+    <td>Il tema cambia subito, resta salvato e non compare il lampo bianco all&rsquo;avvio</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B7</td>
+    <td>Cambia lingua tra italiano, inglese, francese, tedesco, spagnolo</td>
+    <td>Tutte le schermate principali cambiano lingua, comprese le nuove sezioni fidelity</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">B8</td>
+    <td>Da browser mobile, installa la PWA (&ldquo;Aggiungi alla schermata Home&rdquo;)</td>
+    <td>L&rsquo;icona compare e l&rsquo;app si apre a schermo intero come app installata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>C. Turista &mdash; Fidelity clienti</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">C1</td>
+    <td>Apri la scheda di un esercente che ha attivato la fidelity</td>
+    <td>Compare la card &ldquo;Fidelity&rdquo; con premio, soglia e regole</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C2</td>
+    <td>Tocca &ldquo;Aderisci&rdquo;, leggi il consenso e conferma</td>
+    <td>Messaggio di adesione riuscita; la card mostra &ldquo;Sei iscritto&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C3</td>
+    <td>Tocca &ldquo;No grazie&rdquo; su un altro esercente</td>
+    <td>Nessuna iscrizione viene creata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C4</td>
+    <td>Apri la tessera (QR) del cliente</td>
+    <td>Il QR viene generato, ha validit&agrave; breve e contiene il codice tessera</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C5</td>
+    <td>Apri &ldquo;Le mie fidelity&rdquo; (portafoglio)</td>
+    <td>Elenca i programmi aderiti con saldo e progresso N/soglia; i saldi restano separati per esercente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C6</td>
+    <td>Apri la tessera con la rete disattivata</td>
+    <td>Nessun timbro &ldquo;ottimistico&rdquo;: senza conferma del server il saldo non cambia</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C7</td>
+    <td>Raggiungi la soglia (con accrediti di prova)</td>
+    <td>Il premio compare in &ldquo;Premi disponibili&rdquo; con condizioni e scadenza</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C8</td>
+    <td>Mostra il QR del premio e fallo scansionare dal commerciante; poi riprova</td>
+    <td>Il primo riscatto va a buon fine; il secondo viene rifiutato (monouso)</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C9</td>
+    <td>Apri lo storico movimenti della tessera</td>
+    <td>Mostra accrediti, riscatti ed eventuali storni con la dicitura &ldquo;corretto&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C10</td>
+    <td>Esci da un programma fidelity</td>
+    <td>L&rsquo;uscita vale solo per quell&rsquo;esercente e non azzera gli altri saldi</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C11</td>
+    <td>Apri un esercente senza programma attivo</td>
+    <td>Messaggio &ldquo;Questo locale non ha ancora attivato il programma fedelt&agrave;.&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">C12</td>
+    <td>Su un programma &ldquo;A punti&rdquo;, mostra la tessera per un acquisto da importo noto</td>
+    <td>I punti accreditati corrispondono a &ldquo;1 punto ogni X &euro;&rdquo; configurato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>D. Turista &mdash; Regalo di compleanno</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">D1</td>
+    <td>Nel profilo, imposta giorno e mese di nascita con l&rsquo;apposito consenso</td>
+    <td>Il dato viene salvato; non viene chiesto l&rsquo;anno</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">D2</td>
+    <td>Controlla le preferenze di comunicazione dopo il consenso compleanno</td>
+    <td>Il marketing resta disattivato: i due consensi sono separati</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">D3</td>
+    <td>Revoca il consenso al compleanno</td>
+    <td>Giorno e mese vengono eliminati; timbri e premi restano intatti</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">D4</td>
+    <td>Verifica il regalo su un account idoneo</td>
+    <td>Un solo regalo per anno, solo con consenso e anzianit&agrave; minima dell&rsquo;account</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="small">Richiede email verificata</td></tr>
+
+  <tr><td class="id">D5</td>
+    <td>Verifica che il regalo non compaia su un account non idoneo</td>
+    <td>Nessun regalo generato; nessun errore mostrato all&rsquo;utente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<div class="pagebreak"></div>
+<h2>E. Commerciante &mdash; Configurazione programma</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">E1</td>
+    <td>Accedi come commerciante &rarr; dashboard</td>
+    <td>&Egrave; presente la voce &ldquo;Fidelity clienti&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E2</td>
+    <td>Attiva &ldquo;Ad acquisti&rdquo;: soglia 10, titolo premio, condizioni, validit&agrave;</td>
+    <td>I campi accettano i valori e mostrano i suggerimenti corretti</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E3</td>
+    <td>Salva il programma, esci e rientra</td>
+    <td>&ldquo;Programma salvato&rdquo;; i valori restano dopo il rientro</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E4</td>
+    <td>Imposta &ldquo;A punti&rdquo; con euro per punto e soglia punti</td>
+    <td>La configurazione viene salvata e mostrata al cliente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E5</td>
+    <td>Dopo almeno un accredito, prova a cambiare tipo e &ldquo;euro per punto&rdquo;</td>
+    <td>I campi sono bloccati con il messaggio esplicativo</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E6</td>
+    <td>Compila il regalo di compleanno (titolo e validit&agrave;); poi svuotalo</td>
+    <td>Con titolo vuoto il regalo non viene offerto; con titolo viene salvato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E7</td>
+    <td>Disattiva il programma con l&rsquo;interruttore</td>
+    <td>Il cliente non vede pi&ugrave; la fidelity; gli accrediti vengono rifiutati</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E8</td>
+    <td>Prova a salvare con campi vuoti o valori non validi</td>
+    <td>Messaggi di errore chiari, nessun salvataggio parziale</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E9</td>
+    <td>Controlla che il cliente veda premio e condizioni prima di aderire</td>
+    <td>Testi e validit&agrave; visibili nella card e nella modale di adesione</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">E10</td>
+    <td>Verifica che la fidelity turistica (premio ogni 2 riscatti) sia invariata</td>
+    <td>Contatori separati: la nuova fidelity non modifica il programma turistico</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<h2>F. Commerciante &mdash; Operativit&agrave; al banco</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">F1</td>
+    <td>&ldquo;Scansiona tessera&rdquo; con il QR del cliente</td>
+    <td>La tessera viene riconosciuta e associata al cliente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F2</td>
+    <td>Inserisci a mano il codice tessera</td>
+    <td>Funziona come la scansione, con gli stessi controlli</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F3</td>
+    <td>Conferma un acquisto</td>
+    <td>&ldquo;Saldo aggiornato: N/soglia&rdquo; e accredito visibile in &ldquo;Ultimi accrediti&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F4</td>
+    <td>Ripeti l&rsquo;accredito per lo stesso cliente nello stesso giorno</td>
+    <td>&ldquo;Acquisto gi&agrave; registrato oggi per questo cliente.&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F5</td>
+    <td>Usa una tessera scaduta, gi&agrave; usata o inesistente</td>
+    <td>Messaggi distinti e corretti per ciascun caso</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F6</td>
+    <td>Scansiona la tessera di un cliente non iscritto</td>
+    <td>&ldquo;Il cliente deve aderire: fagli aprire la sua tessera.&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F7</td>
+    <td>Su programma a punti, prova importo vuoto, troppo basso e troppo alto</td>
+    <td>Tre messaggi distinti, nessun accredito creato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F8</td>
+    <td>Annulla un accredito indicando il motivo</td>
+    <td>&ldquo;Accredito annullato&rdquo;; il saldo torna corretto e resta traccia dello storno</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F9</td>
+    <td>&ldquo;Consegna premio&rdquo; e conferma; poi riprova lo stesso codice</td>
+    <td>&ldquo;Premio consegnato&rdquo;; il secondo tentativo viene rifiutato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">F10</td>
+    <td>Confronta &ldquo;Ultimi accrediti&rdquo; con gli accrediti realmente fatti</td>
+    <td>Nessun duplicato, nessun accredito mancante o di altro cliente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<div class="pagebreak"></div>
+<h2>G. Programma Partner &mdash; Iscrizione pubblica</h2>
+
+<div class="note">
+  Sezione eseguibile solo dopo aver impostato <code>PARTNER_MANUAL_MODE=true</code> nel deployment
+  e pubblicato le condizioni definitive (sezione I). Fino ad allora segnare N/D.
+</div>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">G1</td>
+    <td>Apri la pagina &ldquo;Programma Partner&rdquo; dall&rsquo;app, senza login</td>
+    <td>La pagina si apre con presentazione, importi e spiegazione della Fase 1</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G2</td>
+    <td>Leggi le condizioni mostrate nella pagina</td>
+    <td>Versione <b>2026-10</b>, senza il badge &ldquo;BOZZA&rdquo;, testo completo e clausole specifiche</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G3</td>
+    <td>Avvia &ldquo;Registrati come partner&rdquo; e prova a inviare campi vuoti o errati</td>
+    <td>Errori puntuali su nome, cognome, codice fiscale, data, email</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G4</td>
+    <td>Prova a procedere senza accettare tutte le dichiarazioni obbligatorie</td>
+    <td>Il pulsante di firma resta bloccato finché non sono tutte accettate</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G5</td>
+    <td>Inserisci un IBAN non valido, poi uno valido (o lascialo vuoto)</td>
+    <td>IBAN errato rifiutato; in Fase 1 l&rsquo;IBAN &egrave; facoltativo e autodichiarato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G6</td>
+    <td>&ldquo;Invia i due codici via email&rdquo;</td>
+    <td>Arrivano due codici distinti: condizioni e clausole 1341-1342</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G7</td>
+    <td>Inserisci prima codici errati, poi quelli corretti</td>
+    <td>Con codici errati la firma &egrave; rifiutata; con quelli corretti &ldquo;Registrazione completata&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G8</td>
+    <td>Dopo la firma, guarda lo stato del profilo</td>
+    <td>&ldquo;In attesa di approvazione&rdquo;, nessun codice PTN ancora assegnato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G9</td>
+    <td>Interrompi a met&agrave; e riprendi; prova &ldquo;Ricomincia&rdquo;</td>
+    <td>Nessun dato perso in modo anomalo; il riavvio del flusso funziona</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G10</td>
+    <td>Esci e rientra con &ldquo;Accedi con codice email&rdquo;</td>
+    <td>Il codice arriva via email e la sessione viene ripristinata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G11</td>
+    <td>Prova a registrarti con un&rsquo;email gi&agrave; usata</td>
+    <td>Messaggio chiaro, nessun duplicato creato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">G12</td>
+    <td>Cerca nella pagina ogni riferimento ai pagamenti</td>
+    <td>Dice chiaramente che in Fase 1 sono <b>previsioni</b> e non vengono effettuati pagamenti</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<h2>H. Partner &mdash; Area riservata</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">H1</td>
+    <td>Dopo l&rsquo;approvazione in admin, apri l&rsquo;area partner</td>
+    <td>Il codice <b>PTN-&hellip;</b> &egrave; visibile e copiabile</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H2</td>
+    <td>&ldquo;Invita un esercente&rdquo; e &ldquo;Invita una struttura&rdquo;</td>
+    <td>Due messaggi distinti, pronti per WhatsApp, con il codice corretto</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H3</td>
+    <td>Apri il riepilogo previsioni</td>
+    <td>Importi lordi/netto stimato, tetto annuo e soglia di avviso coerenti con le condizioni</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H4</td>
+    <td>Apri &ldquo;Attivit&agrave; segnalate&rdquo;</td>
+    <td>Stati corretti: in verifica, in raccolta turisti, compenso previsto, scaduta</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H5</td>
+    <td>Su una struttura, controlla il progresso dei turisti</td>
+    <td>&ldquo;N/5 turisti&rdquo; e giorni residui alla scadenza della raccolta</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H6</td>
+    <td>Scarica un documento firmato</td>
+    <td>Il file TXT si scarica e contiene condizioni e clausole accettate</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">H7</td>
+    <td>Esci e rientra nell&rsquo;area partner</td>
+    <td>La sessione scade correttamente e il nuovo accesso funziona</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<div class="pagebreak"></div>
+<h2>I. Admin &mdash; Programma Partner</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">I1</td>
+    <td>Login admin su <span class="small">app.ospily.it/admin</span></td>
+    <td>Accesso riuscito con le credenziali amministratore; sessione mantenuta</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I2</td>
+    <td>Menu Partner &rarr; scheda &ldquo;Elenco&rdquo;</td>
+    <td>Tabella con partner, codice, stato, Stripe, previsione lorda, data iscrizione; filtro per stato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I3</td>
+    <td>Apri il dettaglio di un partner</td>
+    <td>Dati anagrafici, IBAN, dichiarazioni firmate, versione condizioni accettata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I4</td>
+    <td>Approva il partner</td>
+    <td>Assegnazione del codice PTN e passaggio a stato &ldquo;Attivo&rdquo;</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I5</td>
+    <td>Sospendi e poi revoca un partner di prova</td>
+    <td>Gli stati cambiano e le azioni restano registrate</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I6</td>
+    <td>Controlla il banner in cima alla sezione Partner</td>
+    <td>&ldquo;Modalit&agrave; manuale attiva&rdquo; con spiegazione di Stripe non collegato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I7</td>
+    <td>Scheda &ldquo;Condizioni&rdquo; &rarr; nuova versione: <b>2026-10</b>, decorrenza <b>22/10/2026</b>, Bozza <b>OFF</b>, motivo, incolla BLOCCO 1 e BLOCCO 2</td>
+    <td>La versione viene creata, risulta attiva e non modificabile</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I8</td>
+    <td>Scheda &ldquo;Impostazioni&rdquo;: interruttore &ldquo;Programma abilitato&rdquo; + motivo &rarr; Salva</td>
+    <td>Salvataggio riuscito; lo stato si riflette su <code>/api/partner/public</code></td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I9</td>
+    <td>Apri &ldquo;Audit&rdquo; e cerca le azioni appena fatte</td>
+    <td>Approvazione, sospensione, pubblicazione condizioni e impostazioni sono tracciate</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">I10</td>
+    <td>Prova ad approvare un partner che ha firmato una <b>bozza</b> (condizioni non definitive)</td>
+    <td>In produzione l&rsquo;approvazione viene rifiutata con messaggio esplicito</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<h2>J. Admin &mdash; Sezioni generali (regressioni)</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">J1</td><td>Dashboard</td><td>I numeri si caricano senza errori</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J2</td><td>Commercianti &rarr; elenco e dettaglio</td><td>Elenco, ricerca e scheda si aprono correttamente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J3</td><td>Turisti</td><td>Elenco consultabile, nessun errore</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J4</td><td>Riscatti</td><td>Storico riscatti coerente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J5</td><td>Offerte</td><td>Elenco e stato offerte corretti</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J6</td><td>Messaggi</td><td>Invii e storico visibili</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J7</td><td>Referral</td><td>Elenco segnalazioni e stati</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J8</td><td>Abbonamenti e Pagamenti</td><td>Dati coerenti, nessun errore di calcolo</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J9</td><td>Eventi e Audit</td><td>Registro popolato e consultabile</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">J10</td><td>Impostazioni generali</td><td>Valori salvati e riletti correttamente</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>K. Privacy e cancellazione account</h2>
+
+<table>
+  <tr><th class="id">#</th><th>Verifica</th><th>Risultato atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">K1</td>
+    <td>Con un account turista di prova con tessera fidelity, richiedi la cancellazione account</td>
+    <td>Tessera, adesioni, premi e movimenti vengono rimossi o pseudonimizzati</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">K2</td>
+    <td>Con un commerciante di prova con programma fidelity, richiedi la cancellazione</td>
+    <td>Programma, adesioni e movimenti collegati vengono eliminati</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">K3</td>
+    <td>Un commerciante apre la lista dei propri clienti fidelity</td>
+    <td>Vede solo nome e visite dei propri clienti, non dati di altri esercenti n&eacute; date di nascita</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+
+  <tr><td class="id">K4</td>
+    <td>Un partner prova ad aprire i documenti di un altro partner</td>
+    <td>Accesso negato</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<h2>L. Limiti noti accettati (comportamento previsto)</h2>
+
+<div class="note">
+  Non sono difetti: sono scelte deliberate di questa fase. Vanno verificate come &ldquo;comportamento corretto&rdquo;.
+</div>
+
+<table>
+  <tr><th class="id">#</th><th>Comportamento</th><th>Atteso</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th class="note-col">Note</th></tr>
+
+  <tr><td class="id">L1</td><td>Nessun pagamento ai partner</td><td>Solo previsioni; nessun trasferimento di denaro, nessuna ricevuta emessa</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">L2</td><td>Statistiche fidelity</td><td>Dati disponibili solo via API: non esiste ancora una schermata dedicata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">L3</td><td>Regalo di compleanno</td><td>Resta inattivo finché l&rsquo;email del turista non &egrave; verificata</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">L4</td><td>Invito al banco</td><td>Pu&ograve; comparire con un breve ritardo per effetto della cache</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+  <tr><td class="id">L5</td><td>Chiamate a Stripe</td><td>Con modalit&agrave; manuale attiva vengono rifiutate apposta (409)</td>
+    <td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td class="chk"><span class="box"></span></td><td></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>Riepilogo finale</h2>
+
+<table>
+  <tr><th>Sezione</th><th class="chk">OK</th><th class="chk">KO</th><th class="chk">N/D</th><th>Note</th></tr>
+  <tr><td>A. Deploy e salute</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>B. Turista &mdash; base</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>C. Turista &mdash; fidelity</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>D. Turista &mdash; compleanno</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>E. Commerciante &mdash; configurazione</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>F. Commerciante &mdash; operativit&agrave;</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>G. Partner &mdash; iscrizione</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>H. Partner &mdash; area</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>I. Admin &mdash; partner</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>J. Admin &mdash; generale</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>K. Privacy</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>L. Limiti noti</td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<div class="sig">
+  <table>
+    <tr>
+      <td style="width:50%">Esito complessivo: &nbsp; <b>SUPERATO</b> &nbsp;<span class="box"></span> &nbsp; <b>CON RISERVE</b> &nbsp;<span class="box"></span> &nbsp; <b>NON SUPERATO</b> &nbsp;<span class="box"></span></td>
+      <td style="width:50%">Data: ____ / ____ / 2026</td>
+    </tr>
+    <tr>
+      <td><div class="line"></div><span class="small">Firma</span></td>
+      <td><div class="line"></div><span class="small">Note conclusive</span></td>
+    </tr>
+  </table>
+</div>
+
+<p class="small" style="margin-top:10px">
+  Documento generato il 22/10/2026 per il rilascio <b>fb41103</b>. Le voci della sezione G e I presuppongono
+  <code>PARTNER_MANUAL_MODE=true</code> nel deployment e le condizioni <b>2026-10</b> pubblicate e non in bozza.
+</p>
+
+</body>
+</html>

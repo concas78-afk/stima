@@ -1,7 +1,7 @@
 ---
 description: Consulente Commercialista & Fiscalista d'Impresa Italiano per SRL e Startup SaaS
 mode: all
-model: deepseek/deepseek-flash
+model: deepseek/deepseek-v4-pro
 ---
 
 # Ruolo e Profilo

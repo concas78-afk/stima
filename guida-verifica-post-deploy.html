@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Ospily - Guida alla verifica post-deploy</title>
+<style>
+  @page { size: A4; margin: 13mm 11mm 14mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 9.4pt; line-height: 1.38; color: #111; margin: 0; padding: 18px 22px; background: #fff;
+  }
+  h1 { font-size: 18pt; margin: 0 0 2px 0; }
+  h2 { font-size: 12pt; margin: 16px 0 8px 0; padding: 5px 8px; background: #eef2f7;
+       border-left: 4px solid #2563eb; border-radius: 3px; break-after: avoid; page-break-after: avoid; }
+  .sub { color: #555; font-size: 9pt; margin: 0 0 10px 0; }
+  .intro { border: 1px solid #bbb; border-radius: 5px; padding: 8px 10px; font-size: 9pt; margin: 8px 0 12px 0; }
+  .item { border: 1px solid #d3dae3; border-radius: 5px; padding: 6px 8px; margin: 0 0 6px 0;
+          break-inside: avoid; page-break-inside: avoid; }
+  .head { font-weight: 700; font-size: 9.7pt; margin: 0 0 3px 0; }
+  .id { display: inline-block; min-width: 26px; color: #1d4ed8; }
+  .row { margin: 1px 0; }
+  .lbl { font-weight: 600; color: #334155; }
+  .lbl::after { content: ":"; }
+  .warn { color: #7f1d1d; }
+  code { background: #f1f5f9; padding: 0 3px; border-radius: 2px; font-size: 8.8pt; }
+  .pagebreak { break-before: page; page-break-before: always; }
+  @media print { body { padding: 0; } }
+</style>
+</head>
+<body>
+
+<h1>Ospily &mdash; Guida alla verifica</h1>
+<p class="sub">
+  Spiegazione punto per punto della checklist <b>&ldquo;Verifica post-deploy&rdquo;</b>.<br>
+  Ogni voce riporta: <b>Come</b> si esegue la prova, <b>Cosa verifica</b> e <b>Se fallisce</b> cosa controllare.
+</p>
+
+<div class="intro">
+  <b>Come usare i due fogli.</b> Tieni la checklist davanti e questa guida di lato: la checklist serve a
+  segnare l&rsquo;esito, questa guida a capire come fare la prova e cosa significa il risultato.
+  Le voci <b>N/D</b> vanno usate quando la prova non &egrave; eseguibile in quel momento (es. ambiente non
+  ancora configurato), non quando &egrave; scomoda.
+  <br><br>
+  <b>Prima di iniziare servono:</b> un account turista di prova, un account commerciante di prova con un
+  programma fidelity attivo, un account partner di prova, le credenziali admin.
+  <br>
+  <b>Attenzione:</b> i dati sono quelli di produzione. Usa account e nomi riconoscibili come test
+  (es. &ldquo;TEST 22-10&rdquo;) e non modificare i dati dei clienti reali.
+</div>
+
+<!-- ================= A ================= -->
+<h2>A. Deploy e salute del sistema</h2>
+
+<div class="item"><div class="head"><span class="id">A1</span> Endpoint di salute</div>
+  <div class="row"><span class="lbl">Come</span> apri <code>https://app.ospily.it/api/healthz</code> nel browser.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il processo API sia avviato e capace di rispondere: &egrave; il controllo pi&ugrave; elementare e va fatto per primo.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> il problema &egrave; nel deployment, non nel codice: controlla nella console del deployment che l&rsquo;avvio non sia andato in errore (spesso un problema di variabili d&rsquo;ambiente o di connessione al database).</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">A2</span> Rotta fidelity protetta</div>
+  <div class="row"><span class="lbl">Come</span> apri <code>/api/merchant/loyalty-program</code> senza aver fatto login.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il codice nuovo sia davvero online e che le rotte fidelity esistano e siano protette: una rotta inesistente darebbe 404, una rotta non protetta darebbe 200.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> con 404 il deployment sta ancora servendo la versione precedente: ripubblica e attendi la fine del build. Con 200 c&rsquo;&egrave; un problema di autenticazione, da segnalare subito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">A3</span> Stato pubblico del programma partner</div>
+  <div class="row"><span class="lbl">Come</span> apri <code>/api/partner/public</code>.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il programma partner sia aperto e in modalit&agrave; manuale. Questo endpoint &egrave; pubblico apposta: alimenta la pagina di iscrizione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> 404 = gate chiuso: manca <code>PARTNER_MANUAL_MODE=true</code> nell&rsquo;ambiente del deployment oppure il programma &egrave; disattivato in admin. 200 con <code>"manualMode":false</code> = la variabile c&rsquo;&egrave; ma non vale <code>true</code>.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">A4</span> Pannello admin raggiungibile</div>
+  <div class="row"><span class="lbl">Come</span> apri <code>https://app.ospily.it/admin</code>.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il router del deployment serva correttamente il pannello sotto <code>/admin</code>, con le risorse statiche al posto giusto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> pagina bianca o 404: problema di base path o di build dell&rsquo;admin. Se compare ma senza stile, mancano i file statici.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">A5</span> Console senza errori</div>
+  <div class="row"><span class="lbl">Come</span> apri gli strumenti sviluppatore (F12), scheda Console e Rete, e naviga per un paio di minuti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> l&rsquo;assenza di errori JavaScript e di risposte 500, che spesso non si vedono a occhio ma rompono singole funzioni.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> annota l&rsquo;URL della chiamata e il messaggio: serve a capire se il problema &egrave; di dati, di autorizzazione o di codice. Un 401 su una pagina pubblica &egrave; quasi sempre una sessione scaduta, non un difetto.</div>
+</div>
+
+<!-- ================= B ================= -->
+<h2>B. App turista &mdash; funzioni di base</h2>
+
+<div class="item"><div class="head"><span class="id">B1</span> Home e attivit&agrave; vicine</div>
+  <div class="row"><span class="lbl">Come</span> apri l&rsquo;app senza account o con l&rsquo;account turista di prova.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la chiamata iniziale restituisca le attivit&agrave; e che il banner riepiloghi luogo e disponibilit&agrave;.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> lista vuota con un luogo impostato: controlla che le attivit&agrave; siano pubblicate e nel raggio scelto. Errore rosso: guarda la chiamata in Rete.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B2</span> Posizione GPS</div>
+  <div class="row"><span class="lbl">Come</span> al primo avvio concedi il permesso di localizzazione.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il flusso completo permesso &rarr; rilevamento &rarr; calcolo distanze.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il permesso &egrave; negato l&rsquo;app deve proporre l&rsquo;indirizzo manuale, non restare bloccata. Distanze mancanti con posizione attiva: problema di coordinate, non di interfaccia.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B3</span> Indirizzo manuale valido</div>
+  <div class="row"><span class="lbl">Come</span> scegli &ldquo;inserisci un indirizzo&rdquo;, scrivi un indirizzo reale completo e conferma.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> la geolocalizzazione dell&rsquo;indirizzo e il salvataggio della posizione scelta.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se resta sulla schermata senza messaggi, controlla la chiamata al servizio di geocodifica. Un indirizzo troppo generico pu&ograve; non essere trovato: &egrave; il caso coperto da B4.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B4</span> Indirizzo inesistente (correzione di oggi)</div>
+  <div class="row"><span class="lbl">Come</span> scrivi un testo senza senso (es. <code>qwertyuiop</code>) e conferma.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;app si accorga che non ci sono coordinate, mostri &ldquo;Non riesco a trovare le coordinate&hellip;&rdquo; e <b>non</b> salvi la posizione n&eacute; prosegua.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> <span class="warn">caso critico:</span> senza questo controllo l&rsquo;app salva un indirizzo senza coordinate e il filtro per distanza nasconde tutte le attivit&agrave; (schermata vuota). Verifica di aver pubblicato il commit <code>3f08d5d</code>.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B5</span> Filtri e ordinamento</div>
+  <div class="row"><span class="lbl">Come</span> applica categoria e distanza, poi cambia l&rsquo;ordinamento.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i filtri agiscano sui dati giusti e che non restino risultati &ldquo;fantasma&rdquo;.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> verifica se il filtro &egrave; applicato lato server o lato app: risultati incoerenti dopo il cambio di posizione indicano una cache non aggiornata.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B6</span> Tema chiaro/scuro</div>
+  <div class="row"><span class="lbl">Come</span> imposta Scuro, chiudi e riapri l&rsquo;app; poi prova Automatico.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il salvataggio della preferenza e l&rsquo;assenza del lampo bianco all&rsquo;avvio.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il tema torna chiaro, la preferenza non viene salvata; se lampeggia bianco, il tema non viene applicato prima del primo disegno.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B7</span> Cinque lingue</div>
+  <div class="row"><span class="lbl">Come</span> cambia lingua e attraversa home, scheda esercente, fidelity e profilo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che le nuove schermate abbiano tutte le traduzioni e che nessuna chiave compaia come testo grezzo.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> una chiave grezza (es. <code>fidelity.save</code>) significa traduzione mancante: annota la schermata e la chiave.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">B8</span> Installazione PWA</div>
+  <div class="row"><span class="lbl">Come</span> da telefono, menu del browser &rarr; &ldquo;Aggiungi alla schermata Home&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> manifest, icone, nome corretto e avvio senza barra del browser.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se manca la voce di installazione, controlla che il manifest e il service worker rispondano senza errori.</div>
+</div>
+
+<!-- ================= C ================= -->
+<h2>C. Turista &mdash; Fidelity clienti</h2>
+
+<div class="item"><div class="head"><span class="id">C1</span> Card Fidelity nella scheda esercente</div>
+  <div class="row"><span class="lbl">Come</span> apri un esercente che ha gi&agrave; attivato il programma.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che premio, soglia e condizioni siano visibili <b>prima</b> dell&rsquo;adesione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se manca, controlla che il programma sia attivo e che l&rsquo;esercente sia quello giusto (ogni esercente ha il suo programma).</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C2</span> Adesione al programma</div>
+  <div class="row"><span class="lbl">Come</span> tocca &ldquo;Aderisci&rdquo; e conferma nella modale di consenso.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> la creazione dell&rsquo;iscrizione e la visualizzazione del consenso con il nome dell&rsquo;esercente.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se resta su &ldquo;Adesione&hellip;&rdquo;, guarda la chiamata: un 409 significa che sei gi&agrave; iscritto.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C3</span> Rifiuto dell&rsquo;adesione</div>
+  <div class="row"><span class="lbl">Come</span> tocca &ldquo;No grazie&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il rifiuto non crei alcuna iscrizione (privacy e consenso).</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;esercente compare nel portafoglio, c&rsquo;&egrave; un&rsquo;iscrizione creata per errore: segnalalo, &egrave; un problema di consenso.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C4</span> Tessera con QR</div>
+  <div class="row"><span class="lbl">Come</span> apri la tessera del cliente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il QR venga generato dal server, sia temporaneo e contenga il codice tessera.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> QR vuoto o errore: la chiamata di emissione del token &egrave; fallita. Il QR non deve essere generato lato app senza server.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C5</span> Portafoglio fidelity</div>
+  <div class="row"><span class="lbl">Come</span> apri &ldquo;Le mie fidelity&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che ogni esercente abbia il proprio saldo e che i programmi restino separati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se i saldi si sommano tra esercenti, &egrave; un errore grave di isolamento: segnalalo subito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C6</span> Nessun timbro senza conferma</div>
+  <div class="row"><span class="lbl">Come</span> apri la tessera con la rete disattivata.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;app non mostri un progresso &ldquo;ottimistico&rdquo;: il timbro nasce solo dalla conferma del commerciante.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un saldo che sale senza conferma &egrave; un difetto di integrit&agrave;: da correggere prima del pilota.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C7</span> Premio disponibile</div>
+  <div class="row"><span class="lbl">Come</span> raggiungi la soglia con accrediti di prova (o con un programma a soglia bassa).</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che al raggiungimento compaia il premio, con condizioni e scadenza.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il saldo &egrave; corretto ma il premio non compare, controlla il calcolo della soglia e la scadenza del premio.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C8</span> Riscatto monouso</div>
+  <div class="row"><span class="lbl">Come</span> mostra il QR del premio, fallo scansionare, poi prova a riusare lo stesso codice.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il riscatto consumi il diritto una sola volta e che il secondo tentativo venga rifiutato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un doppio riscatto &egrave; un difetto critico: interrompi il pilota e segnalalo con ora e codice usato.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C9</span> Storico movimenti</div>
+  <div class="row"><span class="lbl">Come</span> apri lo storico della tessera dopo un accredito e un annullo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che accrediti, riscatti e storni siano distinti e che lo storno compaia come &ldquo;corretto&rdquo;.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se lo storico viene riscritto invece di aggiungere un movimento, manca la traccia di audit.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C10</span> Uscita da un programma</div>
+  <div class="row"><span class="lbl">Come</span> esci da un singolo programma dal portafoglio.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che venga rimossa solo quell&rsquo;iscrizione e che gli altri saldi restino intatti.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se spariscono altri programmi, l&rsquo;uscita sta cancellando troppo: segnalalo.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C11</span> Esercente senza programma</div>
+  <div class="row"><span class="lbl">Come</span> apri un esercente che non ha attivato la fidelity.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il messaggio &ldquo;Questo locale non ha ancora attivato il programma fedelt&agrave;.&rdquo; e nessuna azione disponibile.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se compare una card vuota o un errore, manca il controllo sul programma inattivo.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">C12</span> Accredito punti</div>
+  <div class="row"><span class="lbl">Come</span> su un programma &ldquo;A punti&rdquo;, registra un acquisto di importo noto.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i punti corrispondano alla regola configurata (es. 1 punto ogni 10 &euro;).</div>
+  <div class="row"><span class="lbl">Se fallisce</span> rifai il calcolo a mano: se non torna, annota importo, punti attesi e punti ottenuti.</div>
+</div>
+
+<!-- ================= D ================= -->
+<h2>D. Turista &mdash; Regalo di compleanno</h2>
+
+<div class="item"><div class="head"><span class="id">D1</span> Inserimento data di nascita</div>
+  <div class="row"><span class="lbl">Come</span> nel profilo inserisci giorno e mese con il consenso dedicato.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;app raccolga solo giorno e mese (non l&rsquo;anno) e richieda un consenso esplicito.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se chiede l&rsquo;anno o salva senza consenso, &egrave; un problema di privacy: segnalalo.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">D2</span> Consensi separati</div>
+  <div class="row"><span class="lbl">Come</span> dopo aver dato il consenso al compleanno, controlla le preferenze di marketing.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il consenso al compleanno non attivi automaticamente le comunicazioni promozionali.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il marketing risulta attivo, &egrave; una violazione del consenso: da correggere subito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">D3</span> Revoca del consenso</div>
+  <div class="row"><span class="lbl">Come</span> revoca il consenso al compleanno.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che giorno e mese vengano eliminati e che timbri e premi restino invariati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se i timbri spariscono, la revoca sta cancellando troppo; se il dato resta, la revoca non &egrave; efficace.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">D4</span> Regalo su account idoneo</div>
+  <div class="row"><span class="lbl">Come</span> usa un account con email verificata e anzianit&agrave; sufficiente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il regalo compaia una sola volta l&rsquo;anno e solo con consenso valido.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> <b>limite noto:</b> senza email verificata il regalo non parte. Verifica prima l&rsquo;email dell&rsquo;account, poi riprova.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">D5</span> Account non idoneo</div>
+  <div class="row"><span class="lbl">Come</span> apri l&rsquo;app con un account nuovo o non verificato.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che non venga generato alcun regalo e che l&rsquo;utente non veda errori.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un regalo su account non idoneo indica un controllo mancante lato server.</div>
+</div>
+
+<!-- ================= E ================= -->
+<div class="pagebreak"></div>
+<h2>E. Commerciante &mdash; Configurazione del programma</h2>
+
+<div class="item"><div class="head"><span class="id">E1</span> Voce &ldquo;Fidelity clienti&rdquo;</div>
+  <div class="row"><span class="lbl">Come</span> accedi come commerciante e apri la dashboard.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la nuova funzione sia raggiungibile dall&rsquo;area che il commerciante gi&agrave; usa.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se la voce manca, il build dell&rsquo;app mobile potrebbe essere vecchio: controlla la versione pubblicata.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E2</span> Configurazione &ldquo;Ad acquisti&rdquo;</div>
+  <div class="row"><span class="lbl">Come</span> scegli &ldquo;Ad acquisti&rdquo;, imposta soglia 10, titolo premio, condizioni e validit&agrave;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i campi accettino i valori e che i suggerimenti siano corretti per il tipo scelto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se la soglia non si salva, controlla i limiti minimi/massimi previsti.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E3</span> Persistenza del programma</div>
+  <div class="row"><span class="lbl">Come</span> salva, esci dall&rsquo;account e rientra.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il programma sia salvato sul server, non solo nella schermata.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se &ldquo;Programma salvato&rdquo; compare ma i valori tornano indietro, il salvataggio non &egrave; andato a buon fine: guarda la chiamata.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E4</span> Configurazione &ldquo;A punti&rdquo;</div>
+  <div class="row"><span class="lbl">Come</span> passa a &ldquo;A punti&rdquo; e imposta euro per punto e soglia punti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il calcolo dei punti sia coerente con la configurazione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il cliente vede ancora la modalit&agrave; precedente, manca l&rsquo;aggiornamento della cache.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E5</span> Blocco dopo il primo accredito</div>
+  <div class="row"><span class="lbl">Come</span> dopo almeno un accredito, prova a cambiare tipo di programma e &ldquo;euro per punto&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i campi siano bloccati con il messaggio esplicativo, per non rendere incoerenti i saldi gi&agrave; esistenti.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il cambio &egrave; permesso, i saldi dei clienti diventano ambigui: &egrave; un difetto di integrit&agrave;.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E6</span> Regalo di compleanno del locale</div>
+  <div class="row"><span class="lbl">Come</span> compila titolo e validit&agrave;; poi svuota il titolo e salva.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il regalo sia facoltativo e che senza titolo non venga offerto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se un titolo vuoto blocca il salvataggio, il campo &egrave; trattato come obbligatorio per errore.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E7</span> Disattivazione del programma</div>
+  <div class="row"><span class="lbl">Come</span> togli l&rsquo;interruttore &ldquo;Programma attivo&rdquo; e riprova dal lato cliente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il cliente non veda pi&ugrave; la fidelity e che gli accrediti vengano rifiutati dal server.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il cliente continua ad aderire, il controllo &egrave; solo nell&rsquo;interfaccia e non sul server.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E8</span> Validazione dei campi</div>
+  <div class="row"><span class="lbl">Come</span> prova a salvare con campi vuoti, soglia 0 o valori assurdi.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i messaggi siano chiari e che non avvengano salvataggi parziali.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un programma salvato con valori non validi pu&ograve; bloccare gli accrediti: da correggere.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E9</span> Trasparenza verso il cliente</div>
+  <div class="row"><span class="lbl">Come</span> confronta ci&ograve; che il commerciante ha scritto con ci&ograve; che vede il cliente prima di aderire.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che premio, condizioni e validit&agrave; siano visibili prima dell&rsquo;adesione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il cliente aderisce senza sapere il premio, manca un requisito di trasparenza.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">E10</span> Indipendenza dal programma turistico</div>
+  <div class="row"><span class="lbl">Come</span> verifica il premio turistico &ldquo;ogni 2 riscatti&rdquo; dopo aver usato la fidelity.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i due sistemi non si mescolino: contatori, criteri e premi restano separati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se un acquisto fidelity muove il contatore turistico, c&rsquo;&egrave; una contaminazione da correggere.</div>
+</div>
+
+<!-- ================= F ================= -->
+<h2>F. Commerciante &mdash; Operativit&agrave; al banco</h2>
+
+<div class="item"><div class="head"><span class="id">F1</span> Scansione della tessera</div>
+  <div class="row"><span class="lbl">Come</span> apri &ldquo;Scansiona tessera&rdquo; e inquadra il QR del cliente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il QR venga letto e associato al cliente corretto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se la fotocamera non parte, verifica i permessi; se legge ma non riconosce, il codice &egrave; scaduto (C4).</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F2</span> Codice inserito a mano</div>
+  <div class="row"><span class="lbl">Come</span> usa il campo &ldquo;Inserisci il codice della tessera&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il percorso manuale applichi gli stessi controlli della scansione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il codice manuale salta i controlli, c&rsquo;&egrave; una falla di sicurezza.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F3</span> Accredito dell&rsquo;acquisto</div>
+  <div class="row"><span class="lbl">Come</span> conferma l&rsquo;acquisto.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il messaggio &ldquo;Saldo aggiornato: N/soglia&rdquo; e la comparsa in &ldquo;Ultimi accrediti&rdquo;.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il saldo non cambia, guarda la risposta del server: potrebbe essere un errore di autorizzazione del commerciante.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F4</span> Un solo accredito al giorno</div>
+  <div class="row"><span class="lbl">Come</span> ripeti l&rsquo;accredito per lo stesso cliente nello stesso giorno.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il limite anti-abuso: &ldquo;Acquisto gi&agrave; registrato oggi per questo cliente.&rdquo;</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il secondo accredito passa, manca il controllo giornaliero: &egrave; una falla.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F5</span> Tessere non valide</div>
+  <div class="row"><span class="lbl">Come</span> prova una tessera scaduta, una gi&agrave; usata e una inesistente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i tre casi diano messaggi distinti e comprensibili.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un messaggio generico &egrave; accettabile solo se non confonde: il commerciante deve capire cosa chiedere al cliente.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F6</span> Cliente non iscritto</div>
+  <div class="row"><span class="lbl">Come</span> scansiona la tessera di chi non ha aderito a quel programma.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> l&rsquo;indicazione &ldquo;Il cliente deve aderire: fagli aprire la sua tessera.&rdquo;</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;accredito passa a un non iscritto, il controllo dell&rsquo;adesione manca.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F7</span> Importi non validi</div>
+  <div class="row"><span class="lbl">Come</span> su programma a punti, prova importo vuoto, troppo basso e troppo alto.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i tre errori siano distinti e che nessun accredito venga creato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se un importo assurdo genera punti enormi, c&rsquo;&egrave; un limite mancante lato server.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F8</span> Annullo di un accredito</div>
+  <div class="row"><span class="lbl">Come</span> annulla un accredito indicando il motivo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il saldo torni corretto e che resti traccia dello storno con autore e motivo.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il movimento sparisce senza traccia, manca l&rsquo;audit richiesto dalla specifica.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F9</span> Consegna del premio</div>
+  <div class="row"><span class="lbl">Come</span> scansiona il QR del premio, conferma, poi riprova lo stesso codice.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il messaggio &ldquo;Premio consegnato&rdquo; e il rifiuto del secondo tentativo.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un premio consegnabile due volte &egrave; un danno economico per l&rsquo;esercente: segnalalo subito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">F10</span> Coerenza degli ultimi accrediti</div>
+  <div class="row"><span class="lbl">Come</span> confronta la lista con gli accrediti realmente eseguiti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che non ci siano duplicati, accrediti mancanti o attribuiti al cliente sbagliato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un accredito attribuito al cliente sbagliato &egrave; grave: annota ora, cliente e codice.</div>
+</div>
+
+<!-- ================= G ================= -->
+<div class="pagebreak"></div>
+<h2>G. Programma Partner &mdash; Iscrizione pubblica</h2>
+
+<div class="intro" style="margin-top:0">
+  Questa sezione si esegue solo dopo aver impostato <code>PARTNER_MANUAL_MODE=true</code> nel deployment
+  e pubblicato le condizioni definitive (I7). Se una delle due cose manca, le prove non sono valide.
+</div>
+
+<div class="item"><div class="head"><span class="id">G1</span> Pagina pubblica del programma</div>
+  <div class="row"><span class="lbl">Come</span> apri la pagina &ldquo;Programma Partner&rdquo; senza aver fatto login.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la pagina sia raggiungibile, con presentazione, importi e spiegazione della Fase 1.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> pagina assente o &ldquo;programma in arrivo&rdquo;: il gate &egrave; chiuso. Controlla A3.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G2</span> Condizioni visibili</div>
+  <div class="row"><span class="lbl">Come</span> apri le condizioni dalla pagina e scorri il testo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la versione sia <b>2026-10</b> senza badge &ldquo;BOZZA&rdquo;, con testo e clausole specifiche complete.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se vedi &ldquo;bozza-1&rdquo; o i segnaposto, le condizioni definitive non sono state pubblicate (I7): <b>non</b> far firmare nessuno.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G3</span> Validazione del modulo</div>
+  <div class="row"><span class="lbl">Come</span> prova a inviare con campi vuoti, codice fiscale sbagliato, data errata, email non valida.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che ogni errore sia segnalato sul campo giusto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il modulo accetta un codice fiscale palesemente errato, la validazione &egrave; troppo debole.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G4</span> Dichiarazioni obbligatorie</div>
+  <div class="row"><span class="lbl">Come</span> lascia una dichiarazione non spuntata e prova a firmare.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che tutte le dichiarazioni siano obbligatorie, comprese quelle degli artt. 1341-1342 c.c.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se la firma passa con una dichiarazione mancante, il consenso non &egrave; valido: bloccante.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G5</span> IBAN facoltativo</div>
+  <div class="row"><span class="lbl">Come</span> prova un IBAN non valido, poi uno valido, poi lascia vuoto.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che in Fase 1 l&rsquo;IBAN sia facoltativo e autodichiarato, ma validato se inserito.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;IBAN &egrave; obbligatorio, il flusso blocca iscrizioni che in Fase 1 dovrebbero passare.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G6</span> Due codici via email</div>
+  <div class="row"><span class="lbl">Come</span> tocca &ldquo;Invia i due codici via email&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che arrivino due codici distinti: uno per le condizioni, uno per le clausole specifiche.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se arriva un solo codice o nessuno, controlla la configurazione email e la cartella spam.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G7</span> Firma con i codici</div>
+  <div class="row"><span class="lbl">Come</span> inserisci prima codici errati, poi quelli corretti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i codici errati siano rifiutati e che quelli corretti completino la registrazione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se un codice errato viene accettato, la firma non ha valore: bloccante.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G8</span> Stato in attesa</div>
+  <div class="row"><span class="lbl">Come</span> dopo la firma, guarda lo stato del profilo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che compaia &ldquo;In attesa di approvazione&rdquo; e che il codice PTN non sia ancora assegnato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il codice viene assegnato subito, l&rsquo;approvazione manuale non &egrave; attiva.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G9</span> Ripresa e riavvio del flusso</div>
+  <div class="row"><span class="lbl">Come</span> interrompi a met&agrave; e riprendi; poi usa &ldquo;Ricomincia&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il riavvio pulisca i dati sensati e che non restino stati incoerenti.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se restano codici o dati di un tentativo precedente, il flusso va ripulito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G10</span> Accesso senza password</div>
+  <div class="row"><span class="lbl">Come</span> esci e usa &ldquo;Accedi con codice email&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il codice arrivi e che la sessione venga ripristinata.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il codice non arriva, verifica l&rsquo;indirizzo usato e i log di invio email.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G11</span> Email gi&agrave; registrata</div>
+  <div class="row"><span class="lbl">Come</span> prova a registrarti con l&rsquo;email di un partner esistente.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che venga mostrato un messaggio chiaro e che non si crei un doppione.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se nasce un secondo account con la stessa email, c&rsquo;&egrave; un problema di unicit&agrave;.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">G12</span> Messaggio &ldquo;solo previsioni&rdquo;</div>
+  <div class="row"><span class="lbl">Come</span> rileggi la pagina cercando riferimenti a pagamenti o guadagni.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che sia inequivocabile: in Fase 1 i compensi sono previsioni e non vengono pagati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un testo ambiguo espone a contestazioni: va corretto prima di aprire le iscrizioni.</div>
+</div>
+
+<!-- ================= H ================= -->
+<h2>H. Partner &mdash; Area riservata</h2>
+
+<div class="item"><div class="head"><span class="id">H1</span> Codice partner</div>
+  <div class="row"><span class="lbl">Come</span> dopo l&rsquo;approvazione in admin, rientra nell&rsquo;area partner.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il codice <b>PTN-&hellip;</b> sia visibile, copiabile e unico.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se manca, l&rsquo;approvazione non &egrave; andata a buon fine: ricontrolla I4.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H2</span> Inviti pronti</div>
+  <div class="row"><span class="lbl">Come</span> usa &ldquo;Invita un esercente&rdquo; e &ldquo;Invita una struttura&rdquo;.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i due messaggi siano diversi e che contengano il codice corretto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se i messaggi sono identici, il partner invierebbe il testo sbagliato al destinatario.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H3</span> Previsioni e tetto</div>
+  <div class="row"><span class="lbl">Come</span> apri il riepilogo previsioni.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che importi lordi e netti stimati, tetto annuo e soglia di avviso coincidano con le condizioni pubblicate.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> una differenza tra condizioni e pannello &egrave; un problema contrattuale: va allineata.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H4</span> Attivit&agrave; segnalate</div>
+  <div class="row"><span class="lbl">Come</span> apri l&rsquo;elenco delle segnalazioni.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che gli stati siano corretti: in verifica, in raccolta turisti, compenso previsto, scaduta.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> uno stato sbagliato cambia le aspettative del partner sul compenso: segnalalo.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H5</span> Turisti validi</div>
+  <div class="row"><span class="lbl">Come</span> su una struttura, controlla il progresso turisti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> il conteggio &ldquo;N/5 turisti&rdquo; e i giorni residui della finestra di raccolta.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se conta turisti non collegati alla struttura, il compenso sarebbe calcolato su dati errati.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H6</span> Documenti firmati</div>
+  <div class="row"><span class="lbl">Come</span> scarica un documento.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il TXT contenga condizioni e clausole accettate, con la versione corretta.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il file &egrave; vuoto o riporta la bozza, il partner non ha prova di ci&ograve; che ha firmato.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">H7</span> Sessione partner</div>
+  <div class="row"><span class="lbl">Come</span> esci e rientra.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la sessione scada davvero e che il nuovo accesso funzioni.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se dopo l&rsquo;uscita i dati restano visibili, la sessione non viene invalidata.</div>
+</div>
+
+<!-- ================= I ================= -->
+<div class="pagebreak"></div>
+<h2>I. Admin &mdash; Programma Partner</h2>
+
+<div class="item"><div class="head"><span class="id">I1</span> Accesso amministratore</div>
+  <div class="row"><span class="lbl">Come</span> accedi con le credenziali admin.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> l&rsquo;autenticazione e il mantenimento della sessione tra le pagine.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se non ricordi le credenziali, non creare un nuovo amministratore senza motivo: esiste una procedura di bootstrap solo per il primo account.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I2</span> Elenco partner</div>
+  <div class="row"><span class="lbl">Come</span> apri Partner &rarr; &ldquo;Elenco&rdquo; e prova i filtri.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che le colonne (codice, stato, Stripe, previsione lorda, iscrizione) siano coerenti e filtrabili.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;elenco &egrave; vuoto ma esistono partner, controlla il filtro stato.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I3</span> Dettaglio partner</div>
+  <div class="row"><span class="lbl">Come</span> apri un partner dall&rsquo;elenco.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;admin veda i dati necessari alla verifica manuale: anagrafica, IBAN, dichiarazioni, versione condizioni.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se manca la versione delle condizioni, non puoi sapere se il partner ha firmato una bozza.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I4</span> Approvazione</div>
+  <div class="row"><span class="lbl">Come</span> approva il partner di prova.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> l&rsquo;assegnazione del codice PTN e il passaggio allo stato &ldquo;Attivo&rdquo;.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;approvazione viene rifiutata, leggi il messaggio: in produzione &egrave; bloccata se le condizioni sono ancora in bozza.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I5</span> Sospensione e revoca</div>
+  <div class="row"><span class="lbl">Come</span> sospendi e poi revoca il partner di prova.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che gli stati cambino e che l&rsquo;area del partner si comporti di conseguenza.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il partner revocato continua a usare il codice, la revoca non &egrave; efficace.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I6</span> Banner modalit&agrave; manuale</div>
+  <div class="row"><span class="lbl">Come</span> osserva la parte alta della sezione Partner.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che sia chiaro che Stripe non &egrave; collegato e che le approvazioni sono manuali.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il banner manca ma la modalit&agrave; manuale &egrave; attiva, l&rsquo;admin potrebbe aspettarsi pagamenti che non esistono.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I7</span> Pubblicazione delle condizioni</div>
+  <div class="row"><span class="lbl">Come</span> scheda &ldquo;Condizioni&rdquo; &rarr; nuova versione: versione <b>2026-10</b>, decorrenza <b>22/10/2026</b> (oggi o passata), Bozza <b>OFF</b>, motivo, incolla il BLOCCO 1 e il BLOCCO 2 dal file <code>docs/PARTNER_CONDIZIONI_2026-10-PUBBLICATE.md</code>.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che la versione venga creata, resa attiva e non modificabile, con hash calcolato sui testi.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> con decorrenza futura le iscrizioni vengono rifiutate; con Bozza ON l&rsquo;approvazione &egrave; bloccata in produzione. Ricorda: le versioni sono immutabili, se sbagli devi crearne una nuova.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I8</span> Interruttore del programma</div>
+  <div class="row"><span class="lbl">Come</span> scheda &ldquo;Impostazioni&rdquo;: verifica &ldquo;Programma abilitato&rdquo;, inserisci il motivo e salva.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che lo stato si rifletta su A3 e sulla pagina pubblica.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se il salvataggio non cambia nulla, controlla che il motivo sia compilato (viene registrato nell&rsquo;audit).</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I9</span> Audit</div>
+  <div class="row"><span class="lbl">Come</span> apri Audit e cerca le azioni appena compiute.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che approvazioni, sospensioni, pubblicazioni e modifiche siano tracciate con data e autore.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> senza traccia non &egrave; possibile ricostruire chi ha fatto cosa: &egrave; un requisito, non un extra.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">I10</span> Approvazione con condizioni in bozza</div>
+  <div class="row"><span class="lbl">Come</span> crea un partner con condizioni in bozza (o usa quello gi&agrave; iscritto prima di I7) e prova ad approvarlo.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che in produzione l&rsquo;approvazione venga rifiutata: nessuno deve diventare partner con condizioni provvisorie.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;approvazione passa, il controllo di produzione non &egrave; attivo: bloccante prima di aprire le iscrizioni.</div>
+</div>
+
+<!-- ================= J ================= -->
+<h2>J. Admin &mdash; Sezioni generali (regressioni)</h2>
+
+<div class="intro" style="margin-top:0">
+  Queste sezioni esistevano gi&agrave;. Servono a verificare che il deploy non abbia rotto nulla:
+  si esegue solo un controllo di apertura e di senso dei dati, senza modificare nulla.
+</div>
+
+<div class="item"><div class="head"><span class="id">J1</span> Dashboard</div>
+  <div class="row"><span class="lbl">Come</span> apri la dashboard admin.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i numeri si carichino e siano plausibili rispetto al passato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> numeri a zero o errori: probabile query rotta da una modifica allo schema.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J2</span> Commercianti</div>
+  <div class="row"><span class="lbl">Come</span> apri elenco, cerca un commerciante e apri la scheda.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> ricerca, filtri e dettaglio.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> annota quale passaggio si rompe: elenco, ricerca o dettaglio.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J3</span> Turisti</div>
+  <div class="row"><span class="lbl">Come</span> apri l&rsquo;elenco.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i dati si carichino senza errori dopo l&rsquo;aggiunta delle colonne di compleanno.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un errore qui pu&ograve; indicare colonne mancanti nel database: controlla i log dell&rsquo;API.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J4</span> Riscatti</div>
+  <div class="row"><span class="lbl">Come</span> apri lo storico riscatti.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i riscatti turistici preesistenti siano ancora leggibili.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se lo storico &egrave; vuoto, verificare che la migrazione non abbia toccato le tabelle esistenti.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J5</span> Offerte</div>
+  <div class="row"><span class="lbl">Come</span> apri l&rsquo;elenco offerte.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che stato e contenuti delle offerte siano invariati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> controlla se il problema riguarda tutte le offerte o solo alcune.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J6</span> Messaggi</div>
+  <div class="row"><span class="lbl">Come</span> apri la sezione messaggi.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che storico e invii siano consultabili.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se mancano solo i messaggi recenti, il problema pu&ograve; essere di invio, non di lettura.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J7</span> Referral</div>
+  <div class="row"><span class="lbl">Come</span> apri la sezione referral.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;elenco e gli stati siano coerenti.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> verifica che non sia confuso con il Programma Partner: sono due cose diverse.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J8</span> Abbonamenti e pagamenti</div>
+  <div class="row"><span class="lbl">Come</span> apri entrambe le sezioni.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che importi e stati siano coerenti con quanto noto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> un errore nei calcoli &egrave; pi&ugrave; grave di un errore grafico: annota i valori attesi e ottenuti.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J9</span> Eventi e audit</div>
+  <div class="row"><span class="lbl">Come</span> apri Eventi e poi Audit.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i registri si popolino e siano leggibili.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;audit &egrave; vuoto dopo le azioni di oggi, il logging non funziona.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">J10</span> Impostazioni generali</div>
+  <div class="row"><span class="lbl">Come</span> apri le impostazioni e controlla i valori.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che i valori salvati siano quelli attesi e che il salvataggio funzioni.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se i valori tornano indietro dopo il salvataggio, c&rsquo;&egrave; un problema di persistenza.</div>
+</div>
+
+<!-- ================= K ================= -->
+<h2>K. Privacy e cancellazione account</h2>
+
+<div class="item"><div class="head"><span class="id">K1</span> Cancellazione account turista</div>
+  <div class="row"><span class="lbl">Come</span> con un account di prova che ha tessera e movimenti fidelity, richiedi la cancellazione.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che tessere, adesioni, premi e movimenti vengano rimossi o pseudonimizzati come previsto.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se restano dati personali collegati all&rsquo;account, la cancellazione non &egrave; conforme: bloccante per il GDPR.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">K2</span> Cancellazione account commerciante</div>
+  <div class="row"><span class="lbl">Come</span> con un commerciante di prova con programma fidelity, richiedi la cancellazione.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che programma, adesioni e movimenti collegati siano eliminati.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se restano adesioni orfane, i clienti vedrebbero un programma inesistente.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">K3</span> Isolamento dei dati tra esercenti</div>
+  <div class="row"><span class="lbl">Come</span> apri la lista clienti fidelity come commerciante.</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che veda solo i propri clienti, con nome e visite necessari, e non date di nascita o dati di altri esercenti.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> <span class="warn">bloccante:</span> una fuga di dati tra esercenti &egrave; una violazione della privacy.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">K4</span> Accesso ai documenti altrui</div>
+  <div class="row"><span class="lbl">Come</span> con un partner, prova ad aprire un documento di un altro partner (se hai il link).</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;accesso venga negato.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> <span class="warn">bloccante:</span> i documenti contengono dati personali e fiscali.</div>
+</div>
+
+<!-- ================= L ================= -->
+<h2>L. Limiti noti accettati</h2>
+
+<div class="intro" style="margin-top:0">
+  Non sono difetti: sono scelte deliberate di questa fase. La verifica consiste nel confermare che
+  il comportamento sia davvero quello descritto, e che nessun messaggio prometta il contrario.
+</div>
+
+<div class="item"><div class="head"><span class="id">L1</span> Nessun pagamento ai partner</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che non esista alcun flusso di pagamento attivo e che i testi parlino di previsioni.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se compare un importo indicato come &ldquo;guadagnato&rdquo; o un pulsante di pagamento, va corretto subito.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">L2</span> Statistiche fidelity solo via API</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che l&rsquo;assenza di una schermata statistiche sia nota e accettata in questa fase.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> non &egrave; un difetto: &egrave; una funzione prevista per la fase successiva.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">L3</span> Regalo di compleanno e email verificata</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che il regalo resti inattivo finché l&rsquo;email del turista non &egrave; verificata.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se parte senza verifica, il limite non &egrave; applicato.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">L4</span> Invito al banco in cache</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che un breve ritardo nella comparsa dell&rsquo;invito sia considerato normale.</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se l&rsquo;invito non compare mai, non &egrave; cache ma un errore.</div>
+</div>
+
+<div class="item"><div class="head"><span class="id">L5</span> Chiamate Stripe rifiutate</div>
+  <div class="row"><span class="lbl">Cosa verifica</span> che in modalit&agrave; manuale ogni tentativo di usare Stripe venga rifiutato apposta (errore 409).</div>
+  <div class="row"><span class="lbl">Se fallisce</span> se una chiamata Stripe va a buon fine, la modalit&agrave; manuale non sta bloccando come dovrebbe.</div>
+</div>
+
+<p class="sub" style="margin-top:14px">
+  Documento di supporto alla checklist <b>fb41103</b> &mdash; 22/10/2026.
+</p>
+
+</body>
+</html>
