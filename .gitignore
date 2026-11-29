@@ -24,3 +24,6 @@ desktop.ini
 # Log
 *.log
 npm-debug.log*
+
+# bundle di lavoro
+*.bundle
