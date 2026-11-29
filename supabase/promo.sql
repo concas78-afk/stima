@@ -9,6 +9,11 @@ create table if not exists public.launch_promo (
   claimed int not null default 0
 );
 
+-- Sicurezza: RLS attiva, NESSUNA policy pubblica.
+-- La tabella non è leggibile/scrivibile direttamente da anon/authenticated;
+-- viene usata SOLO dalla funzione SECURITY DEFINER qui sotto (gira come owner).
+alter table public.launch_promo enable row level security;
+
 insert into public.launch_promo (id, claimed) values (1, 0)
 on conflict (id) do nothing;
 
@@ -30,5 +35,5 @@ begin
 end;
 $$;
 
--- Consenti la chiamata anche senza login (la promo è pubblica)
+-- Consenti la chiamata della funzione anche senza login (la promo è pubblica)
 grant execute on function public.claim_launch_promo() to anon, authenticated;
