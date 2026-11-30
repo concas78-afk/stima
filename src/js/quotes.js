@@ -1230,8 +1230,7 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
       const reason = (res && res.reason) ? String(res.reason) : '';
       console.warn('Accettazione online:', reason);
       if (!reason || Supabase.isSharedBackendMissing(reason) || /Backend non configurato/i.test(reason)) {
-        this._lastAcceptQuoteId = quoteId;
-        this.openActivate();
+        App.showToast('Accettazione online non disponibile al momento. Riprova più tardi.', 'error');
       } else {
         App.showToast('Impossibile creare il link: ' + reason, 'error');
       }

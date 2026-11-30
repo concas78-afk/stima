@@ -418,6 +418,18 @@ export const SettingsModule = {
 
           <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-6 shadow-sm">
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+              <i data-lucide="wrench" class="w-5 h-5 text-gray-500"></i>
+              Strumenti avanzati
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Verifica lo stato delle funzioni online collegate al cloud.</p>
+            <button onclick="SettingsModule.checkOnlineTools()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-sm font-semibold rounded-xl transition">
+              <i data-lucide="activity" class="w-4 h-4"></i>
+              <span>Verifica accettazione online</span>
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <i data-lucide="bell" class="w-5 h-5 text-amber-500"></i>
               Promemoria & Automazione
             </h3>
@@ -468,6 +480,19 @@ export const SettingsModule = {
 
     Sync.renderStatus();
     if (window.lucide) lucide.createIcons();
+  },
+
+  async checkOnlineTools() {
+    if (!window.Supabase || !window.Supabase.isConfigured()) {
+      App.showToast('Backend non configurato in questa build.', 'error');
+      return;
+    }
+    const ok = await window.Supabase.testSharedBackend();
+    if (ok) {
+      App.showToast('Accettazione online attiva ✅', 'success');
+      return;
+    }
+    if (window.QuotesModule) window.QuotesModule.openActivate();
   },
 
   save(event) {
