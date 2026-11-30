@@ -299,3 +299,294 @@ grant execute on function public.create_booking_request(text, text, text, text, 
 grant execute on function public.get_booking_requests(text, text) to anon, authenticated;
 grant execute on function public.resolve_booking_request(text, text, uuid, text) to anon, authenticated;
 
+-- ---------------------------------------------------------------
+-- 4) TEAM / MULTIUTENTE (dati condivisi tra collaboratori)
+-- ---------------------------------------------------------------
+create table if not exists public.workspaces (
+  id text primary key,
+  name text not null,
+  owner_id uuid not null,
+  invite_code text not null unique,
+  data jsonb,
+  updated_at timestamptz default now(),
+  created_at timestamptz default now()
+);
+
+alter table public.workspaces enable row level security;
+
+create table if not exists public.workspace_members (
+  workspace_id text not null references public.workspaces(id) on delete cascade,
+  profile_id uuid not null,
+  member_name text,
+  role text not null default 'member',
+  joined_at timestamptz default now(),
+  primary key (workspace_id, profile_id)
+);
+
+alter table public.workspace_members enable row level security;
+create index if not exists workspace_members_profile_idx on public.workspace_members (profile_id);
+
+create or replace function public.my_workspace_id()
+returns text
+language sql
+security definer
+set search_path = public
+stable
+as $fn$
+  select m.workspace_id
+  from public.workspace_members m
+  where m.profile_id = auth.uid()
+  limit 1;
+$fn$;
+
+create or replace function public.create_workspace(p_name text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_id text;
+  v_code text;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_logged');
+  end if;
+
+  select w.id, w.invite_code into v_id, v_code
+  from public.workspace_members m
+  join public.workspaces w on w.id = m.workspace_id
+  where m.profile_id = v_uid
+  limit 1;
+
+  if v_id is not null then
+    return jsonb_build_object('ok', true, 'workspace_id', v_id, 'invite_code', v_code, 'already', true);
+  end if;
+
+  v_id := replace(gen_random_uuid()::text, '-', '');
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+
+  insert into public.workspaces (id, name, owner_id, invite_code)
+  values (v_id, coalesce(nullif(trim(p_name), ''), 'Il mio team'), v_uid, v_code);
+
+  insert into public.workspace_members (workspace_id, profile_id, role, member_name)
+  values (v_id, v_uid, 'owner', coalesce(auth.jwt() ->> 'email', 'Titolare'));
+
+  return jsonb_build_object('ok', true, 'workspace_id', v_id, 'invite_code', v_code);
+end;
+$fn$;
+
+create or replace function public.join_workspace(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_ws public.workspaces%rowtype;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_logged');
+  end if;
+
+  select * into v_ws
+  from public.workspaces
+  where upper(invite_code) = upper(trim(p_code));
+
+  if v_ws.id is null then
+    return jsonb_build_object('ok', false, 'reason', 'code_not_found');
+  end if;
+
+  if exists (
+    select 1 from public.workspace_members
+    where profile_id = v_uid and workspace_id <> v_ws.id
+  ) then
+    return jsonb_build_object('ok', false, 'reason', 'already_in_team');
+  end if;
+
+  insert into public.workspace_members (workspace_id, profile_id, role, member_name)
+  values (v_ws.id, v_uid, 'member', coalesce(auth.jwt() ->> 'email', 'Collaboratore'))
+  on conflict do nothing;
+
+  return jsonb_build_object(
+    'ok', true,
+    'workspace_id', v_ws.id,
+    'name', v_ws.name,
+    'invite_code', v_ws.invite_code,
+    'role', 'member',
+    'has_data', v_ws.data is not null
+  );
+end;
+$fn$;
+
+create or replace function public.my_workspace()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_ws public.workspaces%rowtype;
+  v_role text;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', true, 'member', false, 'logged', false);
+  end if;
+
+  select w.* into v_ws
+  from public.workspaces w
+  join public.workspace_members m on m.workspace_id = w.id
+  where m.profile_id = v_uid
+  limit 1;
+
+  if v_ws.id is null then
+    return jsonb_build_object('ok', true, 'member', false, 'logged', true);
+  end if;
+
+  select role into v_role
+  from public.workspace_members
+  where workspace_id = v_ws.id and profile_id = v_uid;
+
+  return jsonb_build_object(
+    'ok', true,
+    'member', true,
+    'logged', true,
+    'workspace_id', v_ws.id,
+    'name', v_ws.name,
+    'invite_code', v_ws.invite_code,
+    'role', v_role,
+    'has_data', v_ws.data is not null,
+    'updated_at', v_ws.updated_at,
+    'members', coalesce((
+      select jsonb_agg(jsonb_build_object('name', member_name, 'role', role) order by joined_at)
+      from public.workspace_members
+      where workspace_id = v_ws.id
+    ), '[]'::jsonb)
+  );
+end;
+$fn$;
+
+create or replace function public.leave_workspace()
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_ws text;
+  v_role text;
+  v_next uuid;
+begin
+  if v_uid is null then
+    return false;
+  end if;
+
+  select workspace_id, role into v_ws, v_role
+  from public.workspace_members
+  where profile_id = v_uid
+  limit 1;
+
+  if v_ws is null then
+    return true;
+  end if;
+
+  delete from public.workspace_members where workspace_id = v_ws and profile_id = v_uid;
+
+  if v_role = 'owner' then
+    select profile_id into v_next
+    from public.workspace_members
+    where workspace_id = v_ws
+    order by joined_at
+    limit 1;
+
+    if v_next is not null then
+      update public.workspace_members set role = 'owner'
+      where workspace_id = v_ws and profile_id = v_next;
+    else
+      delete from public.workspaces where id = v_ws;
+    end if;
+  end if;
+
+  return true;
+end;
+$fn$;
+
+create or replace function public.regenerate_invite_code()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid uuid := auth.uid();
+  v_ws text;
+  v_role text;
+  v_code text;
+begin
+  select workspace_id, role into v_ws, v_role
+  from public.workspace_members
+  where profile_id = v_uid
+  limit 1;
+
+  if v_ws is null or v_role <> 'owner' then
+    return null;
+  end if;
+
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+  update public.workspaces set invite_code = v_code where id = v_ws;
+  return v_code;
+end;
+$fn$;
+
+create or replace function public.push_workspace_data(p_data jsonb)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_ws text;
+begin
+  v_ws := public.my_workspace_id();
+  if v_ws is null then
+    return false;
+  end if;
+  update public.workspaces
+     set data = p_data, updated_at = now()
+   where id = v_ws;
+  return true;
+end;
+$fn$;
+
+create or replace function public.pull_workspace_data()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_ws text;
+  v_data jsonb;
+begin
+  v_ws := public.my_workspace_id();
+  if v_ws is null then
+    return null;
+  end if;
+  select data into v_data from public.workspaces where id = v_ws;
+  return v_data;
+end;
+$fn$;
+
+grant execute on function public.create_workspace(text) to authenticated, anon;
+grant execute on function public.join_workspace(text) to authenticated, anon;
+grant execute on function public.my_workspace() to authenticated, anon;
+grant execute on function public.leave_workspace() to authenticated, anon;
+grant execute on function public.regenerate_invite_code() to authenticated, anon;
+grant execute on function public.push_workspace_data(jsonb) to authenticated, anon;
+grant execute on function public.pull_workspace_data() to authenticated, anon;
+
+

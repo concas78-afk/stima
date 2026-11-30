@@ -1304,16 +1304,18 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
   },
 
   async retrySharedLink() {
-    const [ok, promo] = await Promise.all([
+    const [ok, promo, booking, team] = await Promise.all([
       Supabase.testSharedBackend(),
-      Supabase.testPromoBackend()
+      Supabase.testPromoBackend(),
+      Supabase.testBookingBackend(),
+      Supabase.testTeamBackend()
     ]);
-    if (!ok || !promo) {
+    if (!ok || !promo || !booking || !team) {
       App.showToast('Funzioni ancora mancanti: su Supabase assicurati di aver premuto "Run".', 'error');
       return;
     }
     this.closeActivate();
-    App.showToast('Perfetto, funzioni online attive! ✅', 'success');
+    App.showToast('Perfetto, tutte le funzioni online sono attive! ✅', 'success');
   },
 
   _showAcceptanceLink(token, quote, client) {

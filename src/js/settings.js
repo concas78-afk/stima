@@ -418,6 +418,17 @@ export const SettingsModule = {
 
           <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-6 shadow-sm">
             <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+              <i data-lucide="users-round" class="w-5 h-5 text-cyan-600 dark:text-cyan-400"></i>
+              Team & Collaboratori
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Condividi clienti, preventivi e agenda con i tuoi collaboratori.</p>
+            <div id="team-body">
+              <p class="text-xs text-gray-400">Verifica in corso…</p>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <i data-lucide="wrench" class="w-5 h-5 text-gray-500"></i>
               Strumenti avanzati
             </h3>
@@ -479,7 +490,165 @@ export const SettingsModule = {
     `;
 
     Sync.renderStatus();
+    this.renderTeam();
     if (window.lucide) lucide.createIcons();
+  },
+
+  // ─────────── TEAM & COLLABORATORI ───────────
+  async renderTeam() {
+    const el = document.getElementById('team-body');
+    if (!el) return;
+    if (!window.Supabase || !window.Supabase.isConfigured()) {
+      el.innerHTML = '<p class="text-xs text-gray-400">Backend non configurato in questa build.</p>';
+      return;
+    }
+
+    const user = await window.Supabase.getUser();
+    if (!user) {
+      el.innerHTML = `
+        <div class="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700">
+          <p class="text-xs text-gray-600 dark:text-gray-300 mb-2">Accedi o crea un account per usare i team.</p>
+          <button onclick="Auth.openModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+            <i data-lucide="log-in" class="w-4 h-4"></i> Accedi / Registrati
+          </button>
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    const ws = await window.Supabase.myWorkspace();
+    if (ws && ws.ok && ws.member) {
+      Sync.setTeam({ workspaceId: ws.workspace_id, name: ws.name, inviteCode: ws.invite_code, role: ws.role });
+      const members = (ws.members || []).map(m => `
+        <div class="flex items-center gap-2 py-1.5">
+          <span class="w-7 h-7 rounded-full bg-cyan-50 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 flex items-center justify-center text-[11px] font-bold shrink-0">
+            ${escapeHtml((m.name || '?').slice(0, 1).toUpperCase())}
+          </span>
+          <span class="text-xs text-gray-700 dark:text-gray-200 truncate flex-1">${escapeHtml(m.name || 'Collaboratore')}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.role === 'owner' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'}">
+            ${m.role === 'owner' ? 'Titolare' : 'Collaboratore'}
+          </span>
+        </div>`).join('');
+
+      el.innerHTML = `
+        <div class="p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl border border-emerald-100 dark:border-emerald-900/40">
+          <p class="text-xs text-emerald-800 dark:text-emerald-200"><b>${escapeHtml(ws.name || 'Il mio team')}</b> · ${(ws.members || []).length} membri</p>
+          <p class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">Sei: ${ws.role === 'owner' ? 'Titolare' : 'Collaboratore'}. Dati condivisi attivi.</p>
+        </div>
+        <div class="mt-2 divide-y divide-gray-100 dark:divide-gray-700/60">${members}</div>
+        <div class="mt-3 p-2.5 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700">
+          <p class="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1">Codice invito (condividilo con i collaboratori)</p>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-lg font-black tracking-widest text-gray-900 dark:text-white">${escapeHtml(ws.invite_code || '')}</span>
+            <button onclick="SettingsModule.copyInvite()" class="ml-auto px-2 py-1.5 text-[11px] font-semibold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg">Copia</button>
+            <a id="team-wa" href="#" target="_blank" rel="noopener" class="px-2 py-1.5 text-[11px] font-bold bg-emerald-600 text-white rounded-lg">WhatsApp</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button onclick="SettingsModule.syncTeam()" class="px-3 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 text-xs font-bold rounded-xl hover:bg-blue-100 transition">Sincronizza ora</button>
+          <button onclick="SettingsModule.leaveTeam()" class="px-3 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs font-bold rounded-xl hover:bg-red-100 transition">Esci dal team</button>
+        </div>`;
+
+      const wa = document.getElementById('team-wa');
+      if (wa && ws.invite_code) {
+        const txt = encodeURIComponent(`Ciao! Entra nel mio team su Stima con il codice ${ws.invite_code}. Apri l'app → Impostazioni → Team → "Unisciti".`);
+        wa.href = `https://wa.me/?text=${txt}`;
+      }
+    } else {
+      el.innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1">Crea un nuovo team</label>
+            <div class="flex gap-2">
+              <input type="text" id="team-name" placeholder="Es. Rossi Impianti" class="flex-1 min-w-0 px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-cyan-500">
+              <button onclick="SettingsModule.createTeam()" class="shrink-0 px-3 py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-xl transition">Crea</button>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-1">I tuoi dati attuali diventeranno i dati del team.</p>
+          </div>
+          <div class="border-t border-gray-100 dark:border-gray-700 pt-3">
+            <label class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400 mb-1">Hai un codice invito?</label>
+            <div class="flex gap-2">
+              <input type="text" id="team-code" placeholder="ABC123" maxlength="8" class="flex-1 min-w-0 px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-mono uppercase text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-cyan-500">
+              <button onclick="SettingsModule.joinTeam()" class="shrink-0 px-3 py-2 bg-gray-900 dark:bg-white dark:text-gray-900 text-white text-xs font-bold rounded-xl transition">Unisciti</button>
+            </div>
+          </div>
+        </div>`;
+    }
+    if (window.lucide) lucide.createIcons();
+  },
+
+  async createTeam() {
+    const name = (document.getElementById('team-name') && document.getElementById('team-name').value || '').trim();
+    if (!name) {
+      App.showToast('Dai un nome al team.', 'error');
+      return;
+    }
+    const res = await window.Supabase.createWorkspace(name);
+    if (!res || !res.ok) {
+      App.showToast('Errore: ' + ((res && res.reason) || 'riprova'), 'error');
+      return;
+    }
+    Sync.setTeam({ workspaceId: res.workspace_id, name, inviteCode: res.invite_code, role: 'owner' });
+    const pushed = await Sync.pushAll();
+    this.renderTeam();
+    Sync.renderStatus();
+    App.showToast(pushed.ok ? 'Team creato! I dati sono ora condivisi.' : 'Team creato. Sincronizzazione in attesa.', pushed.ok ? 'success' : 'info');
+  },
+
+  async joinTeam() {
+    const code = (document.getElementById('team-code') && document.getElementById('team-code').value || '').trim().toUpperCase();
+    if (!code) {
+      App.showToast('Inserisci il codice invito.', 'error');
+      return;
+    }
+    if (!confirm('Entrando nel team, i dati condivisi del team sostituiranno quelli presenti su questo dispositivo. Continuare?')) return;
+
+    const res = await window.Supabase.joinWorkspace(code);
+    if (!res || !res.ok) {
+      const reasons = {
+        code_not_found: 'Codice non valido.',
+        already_in_team: 'Sei già in un team: esci prima da quello attuale.',
+        not_logged: 'Devi prima accedere.'
+      };
+      App.showToast(reasons[res && res.reason] || ('Errore: ' + ((res && res.reason) || 'riprova')), 'error');
+      return;
+    }
+
+    Sync.setTeam({ workspaceId: res.workspace_id, name: res.name, inviteCode: res.invite_code, role: res.role || 'member' });
+
+    if (res.has_data) {
+      const pulled = await Sync.pullAll();
+      App.showToast(pulled.ok ? 'Entrato nel team: dati aggiornati.' : 'Entrato nel team.', pulled.ok ? 'success' : 'info');
+    } else {
+      await Sync.pushAll();
+      App.showToast('Entrato nel team: i tuoi dati sono ora condivisi.', 'success');
+    }
+
+    this.renderTeam();
+    Sync.renderStatus();
+    setTimeout(() => location.reload(), 900);
+  },
+
+  async leaveTeam() {
+    if (!confirm('Uscire dal team? I dati resteranno su questo dispositivo ma non saranno più condivisi.')) return;
+    await window.Supabase.leaveWorkspace();
+    Sync.setTeam(null);
+    this.renderTeam();
+    Sync.renderStatus();
+    App.showToast('Sei uscito dal team.', 'info');
+  },
+
+  copyInvite() {
+    const team = Sync.getTeam();
+    if (!team || !team.inviteCode) return;
+    navigator.clipboard.writeText(team.inviteCode)
+      .then(() => App.showToast('Codice copiato!', 'success'))
+      .catch(() => App.showToast('Impossibile copiare', 'error'));
+  },
+
+  async syncTeam() {
+    await Sync.manualSync();
+    this.renderTeam();
   },
 
   async checkOnlineTools() {
@@ -488,19 +657,22 @@ export const SettingsModule = {
       return;
     }
     App.showToast('Verifica in corso…', 'info');
-    const [acceptance, promo] = await Promise.all([
+    const [acceptance, promo, booking, team] = await Promise.all([
       window.Supabase.testSharedBackend(),
-      window.Supabase.testPromoBackend()
+      window.Supabase.testPromoBackend(),
+      window.Supabase.testBookingBackend(),
+      window.Supabase.testTeamBackend()
     ]);
-    if (acceptance && promo) {
-      App.showToast('Funzioni online attive: accettazione preventivi e promo di lancio ✅', 'success');
+    if (acceptance && promo && booking && team) {
+      App.showToast('Tutte le funzioni online sono attive ✅', 'success');
       return;
     }
-    if (acceptance && !promo) {
-      App.showToast('Accettazione attiva, promo di lancio mancante: esegui lo SQL aggiornato.', 'error');
-      if (window.QuotesModule) window.QuotesModule.openActivate();
-      return;
-    }
+    const missing = [];
+    if (!acceptance) missing.push('accettazione');
+    if (!promo) missing.push('promo');
+    if (!booking) missing.push('prenotazioni');
+    if (!team) missing.push('team');
+    App.showToast('Mancano: ' + missing.join(', ') + '. Esegui/aggiorna lo SQL su Supabase.', 'error');
     if (window.QuotesModule) window.QuotesModule.openActivate();
   },
 

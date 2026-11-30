@@ -213,6 +213,75 @@ export const Supabase = {
       return false;
     }
   },
+
+  // ─────────── Team / multiutente ───────────
+  async createWorkspace(name) {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'offline' };
+    const { data, error } = await client.rpc('create_workspace', { p_name: name || '' });
+    if (error) return { ok: false, reason: error.message };
+    return data || { ok: false, reason: 'no_data' };
+  },
+
+  async joinWorkspace(code) {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'offline' };
+    const { data, error } = await client.rpc('join_workspace', { p_code: code || '' });
+    if (error) return { ok: false, reason: error.message };
+    return data || { ok: false, reason: 'no_data' };
+  },
+
+  async myWorkspace() {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'offline' };
+    const { data, error } = await client.rpc('my_workspace');
+    if (error) return { ok: false, reason: error.message };
+    return data || { ok: true, member: false };
+  },
+
+  async leaveWorkspace() {
+    const client = await this.getClient();
+    if (!client) return false;
+    const { data, error } = await client.rpc('leave_workspace');
+    if (error) return false;
+    return !!data;
+  },
+
+  async regenerateInviteCode() {
+    const client = await this.getClient();
+    if (!client) return null;
+    const { data, error } = await client.rpc('regenerate_invite_code');
+    if (error) return null;
+    return data;
+  },
+
+  async pushWorkspaceData(data) {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'offline' };
+    const { data: res, error } = await client.rpc('push_workspace_data', { p_data: data });
+    if (error) return { ok: false, reason: error.message };
+    return { ok: !!res };
+  },
+
+  async pullWorkspaceData() {
+    const client = await this.getClient();
+    if (!client) return null;
+    const { data, error } = await client.rpc('pull_workspace_data');
+    if (error) return null;
+    return data;
+  },
+
+  async testTeamBackend() {
+    const client = await this.getClient();
+    if (!client) return false;
+    try {
+      const { error } = await client.rpc('my_workspace');
+      if (!error) return true;
+      return !/PGRST202|Could not find the function|schema cache/i.test(error.message || '');
+    } catch (e) {
+      return false;
+    }
+  },
 };
 
 // Espone come globale per compatibilità con gli handler inline
