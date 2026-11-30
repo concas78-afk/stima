@@ -12,6 +12,15 @@ import { Speech } from './speech.js';
 export const PricebookModule = {
   searchQuery: '',
   categoryFilter: 'all',
+  stockFilter: 'all',
+
+  isTracked(item) {
+    return !!item && item.stock !== null && item.stock !== undefined && item.stock !== '';
+  },
+
+  isLow(item) {
+    return this.isTracked(item) && Number(item.stock) <= Number(item.minStock || 0);
+  },
 
   render() {
     const container = document.getElementById('pricebook-view');
@@ -21,6 +30,9 @@ export const PricebookModule = {
     const categories = ['all', ...new Set(items.map(i => i.category || 'Generale'))];
 
     const filtered = items.filter(item => {
+      if (this.stockFilter === 'low' && !this.isLow(item)) {
+        return false;
+      }
       if (this.categoryFilter !== 'all' && (item.category || 'Generale') !== this.categoryFilter) {
         return false;
       }
@@ -33,6 +45,10 @@ export const PricebookModule = {
       }
       return true;
     });
+
+    const trackedCount = items.filter(i => this.isTracked(i)).length;
+    const lowStock = items.filter(i => this.isLow(i));
+    const recentMoves = DB.getStockMovements().slice(-8).reverse();
 
     container.innerHTML = `
       <!-- Intestazione Listino -->
@@ -54,6 +70,18 @@ export const PricebookModule = {
         </div>
       </div>
 
+      <!-- Avviso scorte basse -->
+      ${lowStock.length > 0 && this.stockFilter !== 'low' ? `
+        <div class="mb-4 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/40 rounded-xl flex items-center gap-2.5">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+          <div class="text-xs min-w-0">
+            <p class="font-bold text-amber-800 dark:text-amber-300">${lowStock.length} ${lowStock.length === 1 ? 'articolo sotto scorta' : 'articoli sotto scorta'}</p>
+            <p class="text-amber-700/80 dark:text-amber-400/80 truncate">${lowStock.map(i => escapeHtml(i.description)).join(', ')}</p>
+          </div>
+          <button onclick="PricebookModule.setStockFilter('low')" class="ml-auto shrink-0 text-[11px] font-bold text-amber-700 dark:text-amber-300 underline">Vedi</button>
+        </div>
+      ` : ''}
+
       <!-- Barra Ricerca e Filtri Categoria -->
       <div class="flex flex-col md:flex-row gap-3 mb-6">
         <div class="relative flex-1">
@@ -68,6 +96,16 @@ export const PricebookModule = {
         </div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          ${trackedCount > 0 ? `
+            <button
+              onclick="PricebookModule.setStockFilter('${this.stockFilter === 'low' ? 'all' : 'low'}')"
+              class="px-3 py-2 rounded-lg font-semibold whitespace-nowrap transition ${this.stockFilter === 'low' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100'}"
+              title="Mostra solo gli articoli sotto scorta"
+            >
+              ${this.stockFilter === 'low' ? '✓ ' : ''}Sotto scorta${lowStock.length ? ` (${lowStock.length})` : ''}
+            </button>
+            <span class="w-px h-6 bg-gray-200 dark:bg-gray-700 mx-1"></span>
+          ` : ''}
           ${categories.map(cat => `
             <button 
               onclick="PricebookModule.setCategory('${cat}')"
@@ -98,6 +136,7 @@ export const PricebookModule = {
                   <th class="py-3 px-4">Descrizione Prestazione / Materiale</th>
                   <th class="py-3 px-4 text-right">Prezzo Base</th>
                   <th class="py-3 px-4 text-center">IVA Default</th>
+                  <th class="py-3 px-4 text-center">Scorte</th>
                   <th class="py-3 px-4 text-right">Azioni</th>
                 </tr>
               </thead>
@@ -118,6 +157,18 @@ export const PricebookModule = {
                     <td class="py-3.5 px-4 text-center">
                       <span class="text-xs font-semibold text-gray-600 dark:text-gray-300">${item.vat !== undefined ? item.vat : 22}%</span>
                     </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                      ${this.isTracked(item) ? `
+                        <div class="inline-flex items-center gap-1">
+                          <button onclick="PricebookModule.adjustStock('${item.id}', -1)" title="Scarica 1" class="w-6 h-6 rounded-md bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 flex items-center justify-center font-bold">−</button>
+                          <span class="min-w-[58px] text-center px-1.5 py-0.5 rounded-md text-xs font-bold ${this.isLow(item) ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}">
+                            ${Number(item.stock).toLocaleString('it-IT')} ${escapeHtml(item.unit || 'pz')}
+                          </span>
+                          <button onclick="PricebookModule.adjustStock('${item.id}', 1)" title="Carica 1" class="w-6 h-6 rounded-md bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 flex items-center justify-center font-bold">+</button>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-0.5">min ${Number(item.minStock || 0)} ${escapeHtml(item.unit || 'pz')}</p>
+                      ` : `<span class="text-[11px] text-gray-400" title="Giacenza non tracciata">—</span>`}
+                    </td>
                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
                       <div class="flex items-center justify-end gap-1">
                         <button onclick="PricebookModule.openModal('${item.id}')" title="Modifica voce" class="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
@@ -135,6 +186,35 @@ export const PricebookModule = {
           </div>
         </div>
       `}
+
+      <!-- Movimenti di magazzino recenti -->
+      ${recentMoves.length > 0 ? `
+        <div class="mt-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="package" class="w-4 h-4 text-indigo-500"></i>
+              Movimenti di magazzino
+            </h3>
+            <span class="text-[11px] text-gray-400">ultimi ${recentMoves.length}</span>
+          </div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60">
+            ${recentMoves.map(m => `
+              <div class="flex items-center gap-3 py-2">
+                <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${m.delta < 0 ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400'}">
+                  <i data-lucide="${m.delta < 0 ? 'arrow-down' : 'arrow-up'}" class="w-3.5 h-3.5"></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">${escapeHtml(m.materialName || 'Materiale')}</p>
+                  <p class="text-[10px] text-gray-400 truncate">${escapeHtml(m.date || '')}${m.note ? ' · ' + escapeHtml(m.note) : ''}</p>
+                </div>
+                <span class="text-xs font-bold shrink-0 ${m.delta < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                  ${m.delta > 0 ? '+' : ''}${Number(m.delta).toLocaleString('it-IT')}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
     `;
 
     if (window.lucide) lucide.createIcons();
@@ -150,6 +230,33 @@ export const PricebookModule = {
     this.render();
   },
 
+  setStockFilter(filter) {
+    this.stockFilter = filter;
+    this.render();
+  },
+
+  // Carico (+) o scarico (−) rapido di 1 unità
+  adjustStock(itemId, delta) {
+    const item = DB.getPricebookItemById(itemId);
+    if (!item) return;
+    const before = Number(item.stock) || 0;
+    const after = Math.max(0, +(before + delta).toFixed(2));
+    if (after === before) {
+      App.showToast('La scorta è già a zero.', 'info');
+      return;
+    }
+    item.stock = after;
+    DB.savePricebookItem(item);
+    DB.logStockMovement({
+      materialId: item.id,
+      materialName: item.description,
+      delta: +(after - before).toFixed(2),
+      reason: delta > 0 ? 'carico' : 'scarico'
+    });
+    this.render();
+    App.showToast(`${item.description}: ${after.toLocaleString('it-IT')} ${item.unit || 'pz'}`, 'success');
+  },
+
   openModal(itemId = null) {
     if (!App.requirePro('Il listino voci e materiali')) return;
     const modal = document.getElementById('pricebook-modal');
@@ -160,7 +267,10 @@ export const PricebookModule = {
       category: 'Manodopera',
       description: '',
       price: 50,
-      vat: 22
+      vat: 22,
+      unit: 'pz',
+      stock: null,
+      minStock: 0
     };
 
     document.getElementById('pb-modal-title').textContent = itemId ? 'Modifica Voce Listino' : 'Nuova Voce Listino';
@@ -168,6 +278,14 @@ export const PricebookModule = {
     document.getElementById('pb-description').value = item.description || '';
     document.getElementById('pb-price').value = item.price || 0;
     document.getElementById('pb-vat').value = item.vat !== undefined ? item.vat : 22;
+
+    // Magazzino
+    const unitEl = document.getElementById('pb-unit');
+    if (unitEl) unitEl.value = item.unit || 'pz';
+    const stockEl = document.getElementById('pb-stock');
+    if (stockEl) stockEl.value = (item.stock === null || item.stock === undefined) ? '' : item.stock;
+    const minEl = document.getElementById('pb-min-stock');
+    if (minEl) minEl.value = item.minStock !== undefined ? item.minStock : 0;
 
     // Popola il menu a discesa delle categorie (dalle voci esistenti)
     const selectedCat = (item.category || 'Manodopera').trim();
@@ -229,13 +347,35 @@ export const PricebookModule = {
       return;
     }
 
+    const stockInput = document.getElementById('pb-stock');
+    const stockRaw = stockInput ? stockInput.value.trim() : '';
+    const prevItem = id ? DB.getPricebookItemById(id) : null;
+    const newStock = stockRaw === '' ? null : Math.max(0, parseFloat(stockRaw.replace(',', '.')) || 0);
+
     const item = {
       id: id || undefined,
       category: category || 'Generale',
       description,
       price: Number(document.getElementById('pb-price').value) || 0,
-      vat: Number(document.getElementById('pb-vat').value)
+      vat: Number(document.getElementById('pb-vat').value),
+      unit: (document.getElementById('pb-unit') && document.getElementById('pb-unit').value) || 'pz',
+      stock: newStock,
+      minStock: Math.max(0, Number(document.getElementById('pb-min-stock') && document.getElementById('pb-min-stock').value) || 0)
     };
+
+    // Se la giacenza è cambiata a mano dal form, registra il movimento
+    if (newStock !== null) {
+      const prevStock = prevItem && prevItem.stock !== null && prevItem.stock !== undefined ? Number(prevItem.stock) : null;
+      const delta = prevStock === null ? newStock : +(newStock - prevStock).toFixed(2);
+      if (delta !== 0) {
+        DB.logStockMovement({
+          materialId: id || '',
+          materialName: description,
+          delta,
+          reason: id ? 'rettifica' : 'carico'
+        });
+      }
+    }
 
     DB.savePricebookItem(item);
     this.closeModal();

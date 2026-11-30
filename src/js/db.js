@@ -16,7 +16,8 @@ const DB_KEYS = {
   INIT: 'quickcraft_initialized',
   TIMELOGS: 'quickcraft_timelogs',
   TEMPLATES: 'quickcraft_templates',
-  TIMER: 'quickcraft_running_timer'
+  TIMER: 'quickcraft_running_timer',
+  STOCKMOVES: 'quickcraft_stock_movements'
 };
 
 // Dati dimostrativi iniziali (settore artigiano / freelance tipico italiano)
@@ -535,6 +536,58 @@ export const DB = {
     this._setItem(DB_KEYS.PRICEBOOK, JSON.stringify(items));
   },
 
+  // ───────────────────────────────────────────────────────────────
+  // MAGAZZINO: movimenti di carico/scarico e scarico automatico da preventivo
+  // ───────────────────────────────────────────────────────────────
+  getStockMovements() {
+    try {
+      const data = localStorage.getItem(DB_KEYS.STOCKMOVES);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  logStockMovement(movement) {
+    const list = this.getStockMovements();
+    list.push({
+      id: 'mv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      date: this.localDate(0),
+      createdAt: new Date().toISOString(),
+      ...movement
+    });
+    if (list.length > 500) list.splice(0, list.length - 500);
+    this._setItem(DB_KEYS.STOCKMOVES, JSON.stringify(list));
+  },
+
+  // Scarica dal magazzino i materiali usati in un preventivo (una sola volta)
+  applyStockForQuote(quote) {
+    if (!quote || quote.stockApplied) return 0;
+    let applied = 0;
+    (quote.items || []).forEach(item => {
+      if (!item.pricebookId) return;
+      const pb = this.getPricebookItemById(item.pricebookId);
+      if (!pb) return;
+      if (pb.stock === null || pb.stock === undefined || pb.stock === '') return;
+      const qty = Math.max(0, Number(item.quantity) || 0);
+      if (!qty) return;
+      pb.stock = Math.max(0, +(Number(pb.stock) - qty).toFixed(2));
+      this.savePricebookItem(pb);
+      this.logStockMovement({
+        materialId: pb.id,
+        materialName: pb.description,
+        delta: -qty,
+        reason: 'scarico',
+        quoteId: quote.id || '',
+        note: quote.number ? `Preventivo ${quote.number}` : ''
+      });
+      applied++;
+    });
+    quote.stockApplied = true;
+    this.saveQuote(quote);
+    return applied;
+  },
+
   // Agenda Appuntamenti & Sopralluoghi
   getAppointments() {
     try {
@@ -800,7 +853,8 @@ export const DB = {
       pricebook: this.getPricebook(),
       appointments: this.getAppointments(),
       timelogs: this.getTimelogs(),
-      templates: this.getTemplates()
+      templates: this.getTemplates(),
+      stockMovements: this.getStockMovements()
     };
     return JSON.stringify(backup, null, 2);
   },
@@ -836,6 +890,7 @@ export const DB = {
       if (Array.isArray(data.appointments)) this._setItem(DB_KEYS.APPOINTMENTS, JSON.stringify(data.appointments));
       if (Array.isArray(data.timelogs)) this._setItem(DB_KEYS.TIMELOGS, JSON.stringify(data.timelogs));
       if (Array.isArray(data.templates)) this._setItem(DB_KEYS.TEMPLATES, JSON.stringify(data.templates));
+      if (Array.isArray(data.stockMovements)) this._setItem(DB_KEYS.STOCKMOVES, JSON.stringify(data.stockMovements));
 
       return { ok: true };
     } catch (e) {

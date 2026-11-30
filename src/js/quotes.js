@@ -256,6 +256,10 @@ export const QuotesModule = {
     const wasDone = quote.status === 'Eseguito';
     quote.status = wasDone ? 'Approvato' : 'Eseguito';
     DB.saveQuote(quote);
+    if (!wasDone) {
+      const applied = DB.applyStockForQuote(quote);
+      if (applied > 0) App.showToast(`${applied} ${applied === 1 ? 'materiale scaricato' : 'materiali scaricati'} dal magazzino.`, 'info');
+    }
     App.showToast(
       wasDone ? 'Lavoro segnato come NON eseguito' : 'Lavoro segnato come eseguito ✓',
       wasDone ? 'info' : 'success'
@@ -373,14 +377,16 @@ export const QuotesModule = {
         description: pbItem.description,
         quantity: 1,
         price: Number(pbItem.price) || 0,
-        vat: pbItem.vat !== undefined ? Number(pbItem.vat) : 22
+        vat: pbItem.vat !== undefined ? Number(pbItem.vat) : 22,
+        pricebookId: pbItem.id
       };
     } else {
       this.editingQuote.items.push({
         description: pbItem.description,
         quantity: 1,
         price: Number(pbItem.price) || 0,
-        vat: pbItem.vat !== undefined ? Number(pbItem.vat) : 22
+        vat: pbItem.vat !== undefined ? Number(pbItem.vat) : 22,
+        pricebookId: pbItem.id
       });
     }
 
@@ -736,6 +742,10 @@ export const QuotesModule = {
     };
 
     DB.saveQuote(quoteToSave);
+    if (quoteToSave.status === 'Eseguito' || quoteToSave.status === 'Saldato') {
+      const savedQuote = id ? DB.getQuoteById(id) : DB.getQuoteById(quoteToSave.id) || quoteToSave;
+      if (savedQuote) DB.applyStockForQuote(savedQuote);
+    }
     this.closeModal();
     this.render();
     App.renderDashboard();
@@ -1253,7 +1263,7 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
     if (window.lucide) lucide.createIcons();
     if (!this._activateSql) {
       try {
-        const r = await fetch('./attiva-accettazione.sql', { cache: 'no-store' });
+        const r = await fetch('./attiva-funzioni.sql', { cache: 'no-store' });
         this._activateSql = await r.text();
       } catch (e) {
         this._activateSql = '';
@@ -1294,14 +1304,16 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
   },
 
   async retrySharedLink() {
-    const ok = await Supabase.testSharedBackend();
-    if (!ok) {
+    const [ok, promo] = await Promise.all([
+      Supabase.testSharedBackend(),
+      Supabase.testPromoBackend()
+    ]);
+    if (!ok || !promo) {
       App.showToast('Funzioni ancora mancanti: su Supabase assicurati di aver premuto "Run".', 'error');
       return;
     }
     this.closeActivate();
-    App.showToast('Perfetto, accettazione online attiva! ✅', 'success');
-    if (this._lastAcceptQuoteId) await this.sendForAcceptance(this._lastAcceptQuoteId);
+    App.showToast('Perfetto, funzioni online attive! ✅', 'success');
   },
 
   _showAcceptanceLink(token, quote, client) {

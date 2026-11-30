@@ -151,6 +151,19 @@ export const Supabase = {
   isSharedBackendMissing(reason) {
     return /PGRST202|Could not find the function|schema cache|does not exist/i.test(String(reason || ''));
   },
+
+  // Verifica se la promo di lancio è installata (lettura, non consuma posti)
+  async testPromoBackend() {
+    const client = await this.getClient();
+    if (!client) return false;
+    try {
+      const { error } = await client.rpc('promo_status');
+      if (!error) return true;
+      return !/PGRST202|Could not find the function|schema cache/i.test(error.message || '');
+    } catch (e) {
+      return false;
+    }
+  },
 };
 
 // Espone come globale per compatibilità con gli handler inline
