@@ -922,6 +922,13 @@ export const AgendaModule = {
     } catch (e) {
       requests = [];
     }
+
+    // Mantiene aggiornati gli orari già occupati in agenda
+    if (state.config) {
+      try {
+        await Supabase.saveBookingPage(state.token, state.config, this.bookingBusyList());
+      } catch (e) { /* offline: riproverà */ }
+    }
     const pending = requests.filter(r => r.status === 'pending');
     state.pending = pending.length;
     this._saveBookingState(state);
