@@ -64,6 +64,10 @@
           <i data-lucide="receipt" class="w-5 h-5"></i>
           <span>Fatture</span>
         </a>
+        <a href="#" data-tab="time" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-gray-100 dark:hover:bg-gray-800">
+          <i data-lucide="timer" class="w-5 h-5"></i>
+          <span>Tempo & Ore</span>
+        </a>
         <a href="#" data-tab="clients" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-gray-100 dark:hover:bg-gray-800">
           <i data-lucide="users" class="w-5 h-5"></i>
           <span>Clienti</span>
@@ -131,6 +135,9 @@
 
       <!-- Vista 2b: Fatture & Incassi -->
       <section id="invoices-view" class="view-section hidden"></section>
+
+      <!-- Vista 2c: Tempo & Ore -->
+      <section id="time-view" class="view-section hidden"></section>
 
       <!-- Vista 3: Clienti -->
       <section id="clients-view" class="view-section hidden"></section>
@@ -440,9 +447,14 @@
           <textarea id="quote-notes" rows="2" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
 
-        <div class="pt-3 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
-          <button type="button" onclick="QuotesModule.closeModal()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
-          <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Salva Preventivo</button>
+        <div class="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 dark:border-gray-700">
+          <button type="button" onclick="QuotesModule.saveAsTemplate()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-xl transition">
+            <i data-lucide="layout-template" class="w-4 h-4"></i> Salva come template
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="QuotesModule.closeModal()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
+            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Salva Preventivo</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1082,6 +1094,177 @@
     </div>
   </div>
 
+  <!-- MODALE: AVVIA TIMER -->
+  <div id="time-start-modal" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="play" class="w-5 h-5 text-emerald-600"></i> Avvia timer
+        </h3>
+        <button onclick="TimeModule.closeStartModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Cosa stai facendo?</label>
+          <input type="text" id="time-start-desc" placeholder="Es. Posa impianto bagno" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Collega a un preventivo</label>
+          <select id="time-start-quote" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tariffa oraria (€/h)</label>
+          <input type="number" id="time-start-rate" min="0" step="0.5" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+      </div>
+      <div class="pt-4 mt-4 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
+        <button onclick="TimeModule.closeStartModal()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
+        <button onclick="TimeModule.confirmStart()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Avvia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: ORE MANUALI -->
+  <div id="time-manual-modal" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-100 dark:border-gray-700/60 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="plus" class="w-5 h-5 text-emerald-600"></i> Ore manuali
+        </h3>
+        <button onclick="TimeModule.closeManualModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Descrizione</label>
+          <input type="text" id="time-manual-desc" placeholder="Es. Sopralluogo e misurazioni" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Ore</label>
+            <input type="number" id="time-manual-hours" min="0" step="1" placeholder="0" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Minuti</label>
+            <input type="number" id="time-manual-minutes" min="0" max="59" step="5" placeholder="0" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tariffa €/h</label>
+            <input type="number" id="time-manual-rate" min="0" step="0.5" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Data</label>
+            <input type="date" id="time-manual-date" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Preventivo</label>
+            <select id="time-manual-quote" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" id="time-manual-billable" class="w-4 h-4 rounded accent-emerald-600">
+          Ore fatturabili al cliente
+        </label>
+      </div>
+      <div class="pt-4 mt-4 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
+        <button onclick="TimeModule.closeManualModal()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
+        <button onclick="TimeModule.saveManual()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: NOME TEMPLATE -->
+  <div id="template-name-modal" class="fixed inset-0 z-[76] bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="layout-template" class="w-5 h-5 text-indigo-600"></i> Salva come template
+        </h3>
+        <button onclick="QuotesModule.closeTemplateName()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="mt-4">
+        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome del template</label>
+        <input type="text" id="template-name-input" placeholder="Es. Bagno completo" onkeydown="if(event.key==='Enter')QuotesModule.confirmSaveTemplate()" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
+        <p class="text-[11px] text-gray-400 mt-2">Il template salva le voci, le note e lo sconto del preventivo.</p>
+      </div>
+      <div class="pt-4 mt-4 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
+        <button onclick="QuotesModule.closeTemplateName()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
+        <button onclick="QuotesModule.confirmSaveTemplate()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">Salva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE: TEMPLATE PREVENTIVI -->
+  <div id="templates-modal" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="layout-template" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+          Template preventivi
+        </h3>
+        <button onclick="QuotesModule.closeTemplates()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Riutilizza lavori che fai spesso: crea un preventivo completo in un tocco.</p>
+      <div id="templates-list"></div>
+    </div>
+  </div>
+
+  <!-- MODALE: ESPORTA CONTABILITÀ -->
+  <div id="export-accounting-modal" class="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-100 dark:border-gray-700/60">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+          Esporta contabilità
+        </h3>
+        <button onclick="InvoicesModule.closeExportModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">Crea un file CSV (apribile con Excel) da inviare al commercialista.</p>
+      <div class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Periodo</label>
+          <select id="export-period" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
+            <option value="this_month">Questo mese</option>
+            <option value="last_month">Mese scorso</option>
+            <option value="this_quarter">Questo trimestre</option>
+            <option value="this_year">Quest'anno</option>
+            <option value="last_year">Anno scorso</option>
+            <option value="all">Tutte le date</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Documenti</label>
+          <select id="export-type" class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-purple-500">
+            <option value="invoices">Solo fatture emesse</option>
+            <option value="quotes">Solo preventivi</option>
+            <option value="all">Fatture + preventivi</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <input type="checkbox" id="export-only-settled" class="w-4 h-4 rounded accent-emerald-600">
+          Solo documenti saldati
+        </label>
+      </div>
+      <div class="pt-4 mt-4 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-700">
+        <button onclick="InvoicesModule.closeExportModal()" class="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition">Annulla</button>
+        <button onclick="InvoicesModule.doExportAccounting()" class="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Scarica CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODALE: COMANDI VOCALI AGENDA -->
   <div id="agenda-voice-modal" class="fixed inset-0 z-[77] bg-black/60 backdrop-blur-sm hidden items-end md:items-center justify-center p-4">
     <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-5 shadow-2xl border border-gray-100 dark:border-gray-700/60">
@@ -1223,6 +1406,10 @@
         <button onclick="App.menuGo('invoices')" class="flex flex-col items-center gap-1.5 p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition">
           <i data-lucide="receipt" class="w-6 h-6 text-emerald-600 dark:text-emerald-400"></i>
           <span class="text-[11px] font-semibold text-gray-700 dark:text-gray-200">Fatture</span>
+        </button>
+        <button onclick="App.menuGo('time')" class="flex flex-col items-center gap-1.5 p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+          <i data-lucide="timer" class="w-6 h-6 text-teal-600 dark:text-teal-400"></i>
+          <span class="text-[11px] font-semibold text-gray-700 dark:text-gray-200">Tempo</span>
         </button>
         <button onclick="App.menuGo('clients')" class="flex flex-col items-center gap-1.5 p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition">
           <i data-lucide="users" class="w-6 h-6 text-amber-600 dark:text-amber-400"></i>

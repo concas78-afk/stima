@@ -13,7 +13,10 @@ const DB_KEYS = {
   APPOINTMENTS: 'quickcraft_appointments',
   SETTINGS: 'quickcraft_settings',
   PLAN: 'quickcraft_plan',
-  INIT: 'quickcraft_initialized'
+  INIT: 'quickcraft_initialized',
+  TIMELOGS: 'quickcraft_timelogs',
+  TEMPLATES: 'quickcraft_templates',
+  TIMER: 'quickcraft_running_timer'
 };
 
 // Dati dimostrativi iniziali (settore artigiano / freelance tipico italiano)
@@ -37,7 +40,8 @@ const DEMO_SETTINGS = {
   defaultNotes: 'Pagamento tramite bonifico bancario. Grazie per la fiducia.',
   remindQuoteDays: 7,
   remindUnsent: true,
-  remindUnpaid: true
+  remindUnpaid: true,
+  hourlyRate: 35
 };
 
 // Impostazioni iniziali VUOTE per un nuovo utente reale (niente identità fittizia).
@@ -62,7 +66,8 @@ const EMPTY_SETTINGS = {
   defaultNotes: 'Pagamento tramite bonifico bancario. Grazie per la fiducia.',
   remindQuoteDays: 7,
   remindUnsent: true,
-  remindUnpaid: true
+  remindUnpaid: true,
+  hourlyRate: 35
 };
 
 const DEMO_CLIENTS = [
@@ -699,6 +704,91 @@ export const DB = {
     return `${y}-${m}-${day}`;
   },
 
+  // ───────────────────────────────────────────────────────────────
+  // REGISTRO ORE (Time tracking)
+  // ───────────────────────────────────────────────────────────────
+  getTimelogs() {
+    try {
+      const data = localStorage.getItem(DB_KEYS.TIMELOGS);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  saveTimelog(entry) {
+    const list = this.getTimelogs();
+    if (!entry.id) {
+      entry.id = 'tim_' + Date.now();
+      entry.createdAt = new Date().toISOString();
+      list.push(entry);
+    } else {
+      const idx = list.findIndex(t => t.id === entry.id);
+      if (idx !== -1) list[idx] = { ...list[idx], ...entry };
+      else list.push(entry);
+    }
+    this._setItem(DB_KEYS.TIMELOGS, JSON.stringify(list));
+    return entry;
+  },
+
+  deleteTimelog(id) {
+    this._setItem(DB_KEYS.TIMELOGS, JSON.stringify(this.getTimelogs().filter(t => t.id !== id)));
+  },
+
+  // Timer attivo (uno solo alla volta): { quoteId, description, rate, startedAt }
+  getRunningTimer() {
+    try {
+      const data = localStorage.getItem(DB_KEYS.TIMER);
+      return data ? JSON.parse(data) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  setRunningTimer(timer) {
+    if (!timer) {
+      localStorage.removeItem(DB_KEYS.TIMER);
+      return null;
+    }
+    this._setItem(DB_KEYS.TIMER, JSON.stringify(timer));
+    return timer;
+  },
+
+  // ───────────────────────────────────────────────────────────────
+  // TEMPLATE PREVENTIVI
+  // ───────────────────────────────────────────────────────────────
+  getTemplates() {
+    try {
+      const data = localStorage.getItem(DB_KEYS.TEMPLATES);
+      return data ? JSON.parse(data) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  getTemplateById(id) {
+    return this.getTemplates().find(t => t.id === id) || null;
+  },
+
+  saveTemplate(template) {
+    const list = this.getTemplates();
+    if (!template.id) {
+      template.id = 'tpl_' + Date.now();
+      template.createdAt = new Date().toISOString();
+      list.unshift(template);
+    } else {
+      const idx = list.findIndex(t => t.id === template.id);
+      if (idx !== -1) list[idx] = { ...list[idx], ...template };
+      else list.unshift(template);
+    }
+    this._setItem(DB_KEYS.TEMPLATES, JSON.stringify(list));
+    return template;
+  },
+
+  deleteTemplate(id) {
+    this._setItem(DB_KEYS.TEMPLATES, JSON.stringify(this.getTemplates().filter(t => t.id !== id)));
+  },
+
   // Esportazione e Importazione Dati (Backup)
   exportBackup() {
     const backup = {
@@ -708,7 +798,9 @@ export const DB = {
       clients: this.getClients(),
       quotes: this.getQuotes(),
       pricebook: this.getPricebook(),
-      appointments: this.getAppointments()
+      appointments: this.getAppointments(),
+      timelogs: this.getTimelogs(),
+      templates: this.getTemplates()
     };
     return JSON.stringify(backup, null, 2);
   },
@@ -742,6 +834,8 @@ export const DB = {
       if (Array.isArray(data.quotes)) this._setItem(DB_KEYS.QUOTES, JSON.stringify(data.quotes));
       if (Array.isArray(data.pricebook)) this._setItem(DB_KEYS.PRICEBOOK, JSON.stringify(data.pricebook));
       if (Array.isArray(data.appointments)) this._setItem(DB_KEYS.APPOINTMENTS, JSON.stringify(data.appointments));
+      if (Array.isArray(data.timelogs)) this._setItem(DB_KEYS.TIMELOGS, JSON.stringify(data.timelogs));
+      if (Array.isArray(data.templates)) this._setItem(DB_KEYS.TEMPLATES, JSON.stringify(data.templates));
 
       return { ok: true };
     } catch (e) {

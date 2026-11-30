@@ -55,10 +55,16 @@ export const QuotesModule = {
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Preventivi & Ricevute</h2>
           <p class="text-sm text-gray-500 dark:text-gray-400">Crea preventivi dal listino, allega foto del sopralluogo e raccogli la firma digitale del cliente.</p>
         </div>
-        <button onclick="QuotesModule.openModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-sm transition active:scale-95">
-          <i data-lucide="file-plus-2" class="w-5 h-5"></i>
-          <span>Nuovo Preventivo</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="QuotesModule.openTemplates()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-semibold text-sm rounded-xl transition">
+            <i data-lucide="layout-template" class="w-4 h-4"></i>
+            <span>Template</span>
+          </button>
+          <button onclick="QuotesModule.openModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-sm transition active:scale-95">
+            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+            <span>Nuovo Preventivo</span>
+          </button>
+        </div>
       </div>
 
       <!-- Barra Filtri e Ricerca -->
@@ -263,7 +269,7 @@ export const QuotesModule = {
     this.render();
   },
 
-  openModal(quoteId = null, preselectedClientId = null) {
+  openModal(quoteId = null, preselectedClientId = null, prefill = null) {
     // Limite piano Free: massimo N preventivi al mese
     if (!quoteId && !DB.canAddQuote()) {
       App.openUpgradeModal(`I preventivi (max ${DB.freeLimits().quotesPerMonth}/mese nel piano Free)`);
@@ -293,6 +299,15 @@ export const QuotesModule = {
         notes: settings.defaultNotes || '',
         paymentMethod: 'Bonifico Bancario'
       };
+      // Precompila da un template (voci, note, sconto, acconto)
+      if (prefill) {
+        if (Array.isArray(prefill.items) && prefill.items.length) {
+          quote.items = JSON.parse(JSON.stringify(prefill.items));
+        }
+        if (prefill.notes != null) quote.notes = prefill.notes;
+        if (prefill.discount != null) quote.discount = Number(prefill.discount) || 0;
+        if (prefill.depositPercent != null) quote.depositPercent = Number(prefill.depositPercent) || 0;
+      }
     }
 
     this.editingQuote = JSON.parse(JSON.stringify(quote));
@@ -1060,6 +1075,122 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
     }).catch(() => {
       App.showToast('Impossibile copiare negli appunti', 'error');
     });
+  },
+
+  // ============ TEMPLATE PREVENTIVI ============
+
+  openTemplates() {
+    if (!App.requirePro('I template dei preventivi')) return;
+    this.renderTemplates();
+    const modal = document.getElementById('templates-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    if (window.lucide) lucide.createIcons();
+  },
+
+  closeTemplates() {
+    const modal = document.getElementById('templates-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  renderTemplates() {
+    const container = document.getElementById('templates-list');
+    if (!container) return;
+    const templates = DB.getTemplates();
+
+    if (!templates.length) {
+      container.innerHTML = `
+        <div class="text-center py-8 px-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-dashed border-gray-200 dark:border-gray-600">
+          <i data-lucide="layout-template" class="w-8 h-8 mx-auto text-gray-300 dark:text-gray-600 mb-2"></i>
+          <p class="text-sm font-semibold text-gray-700 dark:text-white">Nessun template</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Apri un preventivo e tocca "Salva come template" per crearlo.</p>
+        </div>`;
+    } else {
+      container.innerHTML = `<div class="space-y-2">${templates.map(t => {
+        const items = Array.isArray(t.items) ? t.items : [];
+        const total = items.reduce((sum, it) => sum + Math.max(0, (Number(it.quantity) || 0) * (Number(it.price) || 0) - (Number(it.discount) || 0)), 0);
+        return `
+          <div class="flex items-center gap-2.5 p-3 bg-gray-50 dark:bg-gray-700/40 rounded-xl border border-gray-100 dark:border-gray-700/60">
+            <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+              <i data-lucide="layout-template" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-bold text-gray-900 dark:text-white truncate">${escapeHtml(t.name)}</p>
+              <p class="text-[11px] text-gray-500 dark:text-gray-400">${items.length} voci · € ${total.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            </div>
+            <button onclick="QuotesModule.openFromTemplate('${t.id}')" class="shrink-0 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">Usa</button>
+            <button onclick="QuotesModule.deleteTemplate('${t.id}')" title="Elimina template" class="shrink-0 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>`;
+      }).join('')}</div>`;
+    }
+    if (window.lucide) lucide.createIcons();
+  },
+
+  openFromTemplate(id) {
+    const tpl = DB.getTemplateById(id);
+    if (!tpl) return;
+    this.closeTemplates();
+    this.openModal(null, null, tpl);
+    App.showToast(`Template "${tpl.name}" caricato`, 'success');
+  },
+
+  saveAsTemplate() {
+    if (!App.requirePro('I template dei preventivi')) return;
+    if (!this.editingQuote) return;
+    const modal = document.getElementById('template-name-modal');
+    const input = document.getElementById('template-name-input');
+    if (!modal || !input) return;
+    input.value = '';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    setTimeout(() => input.focus(), 150);
+    if (window.lucide) lucide.createIcons();
+  },
+
+  confirmSaveTemplate() {
+    const input = document.getElementById('template-name-input');
+    const name = input ? input.value.trim() : '';
+    if (!name) {
+      App.showToast('Dai un nome al template.', 'error');
+      return;
+    }
+    if (!this.editingQuote) return;
+    const notesEl = document.getElementById('quote-notes');
+    const discountEl = document.getElementById('quote-discount');
+    const depositEl = document.getElementById('quote-deposit-percent');
+    DB.saveTemplate({
+      name,
+      items: JSON.parse(JSON.stringify(this.editingQuote.items || [])),
+      notes: notesEl ? notesEl.value : '',
+      discount: discountEl ? Number(discountEl.value) || 0 : 0,
+      depositPercent: depositEl ? Number(depositEl.value) || 0 : 0
+    });
+    this.closeTemplateName();
+    App.showToast('Template salvato! Lo trovi in Preventivi → Template.', 'success');
+  },
+
+  closeTemplateName() {
+    const modal = document.getElementById('template-name-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  deleteTemplate(id) {
+    const tpl = DB.getTemplateById(id);
+    if (!tpl) return;
+    if (!confirm(`Eliminare il template "${tpl.name}"?`)) return;
+    DB.deleteTemplate(id);
+    this.renderTemplates();
+    App.showToast('Template eliminato', 'info');
   },
 
   // ============ ACCETTAZIONE VIA LINK ============

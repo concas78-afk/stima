@@ -177,6 +177,9 @@ export const InvoicesModule = {
         <button onclick="InvoicesModule.sendAllToAccountant()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 hover:bg-purple-100 transition">
           <i data-lucide="send" class="w-4 h-4"></i> Invia tutti al commercialista
         </button>
+        <button onclick="InvoicesModule.openExportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 hover:bg-indigo-100 transition">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Esporta contabilità (CSV)
+        </button>
       </div>
 
       <!-- Lista fatture -->
@@ -552,5 +555,126 @@ export const InvoicesModule = {
     }
     this.render();
     App.showToast(`${quotes.length} fatture segnate come inviate. Allega il file ZIP con gli XML.`, 'success');
+  },
+
+  // ─────────── ESPORTAZIONE CONTABILITÀ (CSV) ───────────
+  openExportModal() {
+    if (!App.requirePro("L'esportazione contabile")) return;
+    const modal = document.getElementById('export-accounting-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) lucide.createIcons();
+  },
+
+  closeExportModal() {
+    const modal = document.getElementById('export-accounting-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  _isoDate(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+
+  _exportRange(key) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    if (key === 'this_month') return [this._isoDate(new Date(y, m, 1)), this._isoDate(new Date(y, m + 1, 0))];
+    if (key === 'last_month') return [this._isoDate(new Date(y, m - 1, 1)), this._isoDate(new Date(y, m, 0))];
+    if (key === 'this_quarter') {
+      const qs = Math.floor(m / 3) * 3;
+      return [this._isoDate(new Date(y, qs, 1)), this._isoDate(new Date(y, qs + 3, 0))];
+    }
+    if (key === 'this_year') return [`${y}-01-01`, `${y}-12-31`];
+    if (key === 'last_year') return [`${y - 1}-01-01`, `${y - 1}-12-31`];
+    return ['', ''];
+  },
+
+  doExportAccounting() {
+    const period = document.getElementById('export-period').value;
+    const type = document.getElementById('export-type').value;
+    const onlySettled = document.getElementById('export-only-settled').checked;
+    const settings = DB.getSettings();
+    const [from, to] = this._exportRange(period);
+
+    let list = DB.getQuotes();
+
+    if (type === 'invoices') list = list.filter(q => q.invoiceNumber);
+    else if (type === 'quotes') list = list.filter(q => !q.invoiceNumber);
+    if (onlySettled) list = list.filter(q => q.status === 'Saldato');
+
+    if (from) list = list.filter(q => {
+      const d = q.invoiceDate || q.date || '';
+      return d >= from && d <= to;
+    });
+
+    if (!list.length) {
+      App.showToast('Nessun documento trovato per il periodo scelto.', 'info');
+      return;
+    }
+
+    list = list.slice().sort((a, b) => String(a.invoiceDate || a.date || '').localeCompare(String(b.invoiceDate || b.date || '')));
+
+    const num = (n) => (Number(n) || 0).toFixed(2).replace('.', ',');
+    const clean = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const sep = ';';
+
+    const rows = [[
+      'Tipo', 'Numero', 'Data', 'Cliente', 'P.IVA / C.F.', 'Imponibile', 'IVA', 'Totale', 'Acconto', 'Saldo', 'Stato', 'SDI'
+    ].join(sep)];
+
+    let totImponibile = 0, totIva = 0, totTotale = 0, totAcconto = 0, totSaldo = 0;
+
+    list.forEach(q => {
+      const client = DB.getClientById(q.clientId) || {};
+      const totals = DB.calculateQuoteTotals(q, settings.taxRegime === 'forfettario');
+      const isInvoice = !!q.invoiceNumber;
+      const date = q.invoiceDate || q.date || '';
+
+      totImponibile += totals.finalSubtotal;
+      totIva += totals.taxTotal;
+      totTotale += totals.grandTotal;
+      totAcconto += totals.depositAmount;
+      totSaldo += totals.remainingBalance;
+
+      rows.push([
+        isInvoice ? 'Fattura' : 'Preventivo',
+        clean(isInvoice ? q.invoiceNumber : q.number),
+        date,
+        clean(client.name || ''),
+        clean(client.vatNumber || client.taxId || ''),
+        num(totals.finalSubtotal),
+        num(totals.taxTotal),
+        num(totals.grandTotal),
+        num(totals.depositAmount),
+        num(totals.remainingBalance),
+        clean(q.status || ''),
+        q.sentToSdiAt ? 'Inviata' : 'No'
+      ].join(sep));
+    });
+
+    rows.push('');
+    rows.push([
+      'TOTALE', '', '', '', '',
+      num(totImponibile), num(totIva), num(totTotale), num(totAcconto), num(totSaldo), '', ''
+    ].join(sep));
+
+    const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const label = from ? `${from}_${to}` : 'tutte-le-date';
+    a.href = url;
+    a.download = `Contabilita_${label}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    this.closeExportModal();
+    App.showToast(`Esportati ${list.length} documenti in CSV.`, 'success');
   },
 };

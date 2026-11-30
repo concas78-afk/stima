@@ -267,6 +267,23 @@ export const SettingsModule = {
               </div>
             </div>
 
+            <!-- Tariffa oraria -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tariffa Oraria di Default (€/h)</label>
+              <div class="relative max-w-xs">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">€</span>
+                <input
+                  type="number"
+                  id="set-hourly-rate"
+                  min="0"
+                  step="0.5"
+                  value="${escapeHtml(settings.hourlyRate ?? 35)}"
+                  class="w-full pl-7 pr-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <p class="text-[11px] text-gray-400 mt-1">Usata come proposta quando avvii il timer in "Tempo &amp; Ore".</p>
+            </div>
+
             <!-- Metodi di Pagamento Online -->
             <div class="p-3.5 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700 space-y-3">
               <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
@@ -481,6 +498,7 @@ export const SettingsModule = {
       paymentLink: document.getElementById('set-payment-link').value.trim(),
       taxRegime: document.getElementById('set-tax-regime').value,
       withholdingTax: Number(document.getElementById('set-withholding-tax').value) || 0,
+      hourlyRate: Number(document.getElementById('set-hourly-rate') && document.getElementById('set-hourly-rate').value) || 0,
       defaultNotes: document.getElementById('set-default-notes').value.trim(),
       remindQuoteDays: Number(document.getElementById('set-remind-quote-days').value) || 0,
       remindUnsent: document.getElementById('set-remind-unsent').checked,

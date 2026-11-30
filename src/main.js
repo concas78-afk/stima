@@ -15,6 +15,7 @@ import { PricebookModule } from './js/pricebook.js';
 import { AgendaModule } from './js/agenda.js';
 import { QuotesModule } from './js/quotes.js';
 import { InvoicesModule } from './js/invoices.js';
+import { TimeModule } from './js/time.js';
 import { PdfModule } from './js/pdf.js';
 import { CampaignsModule } from './js/campaigns.js';
 import { SettingsModule } from './js/settings.js';
@@ -36,6 +37,7 @@ Object.assign(window, {
   AgendaModule,
   QuotesModule,
   InvoicesModule,
+  TimeModule,
   PdfModule,
   CampaignsModule,
   SettingsModule,

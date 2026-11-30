@@ -12,6 +12,7 @@ import { AgendaModule } from './agenda.js';
 import { APP_CONFIG, escapeHtml } from './config.js';
 import { Auth } from './auth.js';
 import { InvoicesModule } from './invoices.js';
+import { TimeModule } from './time.js';
 
 export const App = {
   currentTab: 'dashboard',
@@ -208,6 +209,7 @@ export const App = {
     dashboard: { icon: 'layout-dashboard', title: 'Dashboard', text: 'Qui hai il riepilogo: incassi, preventivi e promemoria. Usa le "Azioni Rapide" per creare clienti e preventivi in un clic.' },
     quotes: { icon: 'file-text', title: 'Preventivi', text: 'Crea preventivi dal listino, inviali su WhatsApp o Email e fai firmare il cliente sullo schermo. Spunta "Eseguito" quando il lavoro è finito.' },
     invoices: { icon: 'receipt', title: 'Fatture', text: 'Genera la fattura da un preventivo "Eseguito", scarica il PDF, inviala al cliente e al commercialista, ed esporta l\'XML per lo SDI.' },
+    time: { icon: 'timer', title: 'Tempo & Ore', text: 'Avvia il timer quando inizi un lavoro: le ore si accumulano e puoi trasformarle in una voce del preventivo con un clic.' },
     clients: { icon: 'users', title: 'Clienti', text: 'Aggiungi i clienti o importali da CSV/vCard. Tocca un nome per vedere lo storico e inviare WhatsApp.' },
     pricebook: { icon: 'book-open', title: 'Listino', text: 'Salva le tue voci e materiali più usati: li aggiungi ai preventivi in un clic.' },
     agenda: { icon: 'calendar', title: 'Agenda', text: 'Organizza appuntamenti e sopralluoghi. Cambia vista (giorno/settimana/mese) e invia promemoria WhatsApp.' },
@@ -430,6 +432,7 @@ export const App = {
       if (tabId === 'dashboard') this.renderDashboard();
       if (tabId === 'quotes') { QuotesModule.render(); setTimeout(() => QuotesModule.checkAcceptances && QuotesModule.checkAcceptances(), 600); }
       if (tabId === 'invoices') InvoicesModule.render();
+      if (tabId === 'time') TimeModule.render();
       if (tabId === 'clients') ClientsModule.render();
       if (tabId === 'pricebook') PricebookModule.render();
       if (tabId === 'agenda') AgendaModule.render();
