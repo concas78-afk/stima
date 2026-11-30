@@ -133,6 +133,24 @@ export const Supabase = {
     if (error) return null;
     return data;
   },
+
+  // Verifica se le funzioni di accettazione online sono state installate.
+  // Ritorna true se il backend risponde (anche con preventivo inesistente).
+  async testSharedBackend() {
+    const client = await this.getClient();
+    if (!client) return false;
+    try {
+      const { error } = await client.rpc('get_shared_quote', { p_token: 'ping' });
+      if (!error) return true;
+      return !/PGRST202|Could not find the function|schema cache/i.test(error.message || '');
+    } catch (e) {
+      return false;
+    }
+  },
+
+  isSharedBackendMissing(reason) {
+    return /PGRST202|Could not find the function|schema cache|does not exist/i.test(String(reason || ''));
+  },
 };
 
 // Espone come globale per compatibilità con gli handler inline

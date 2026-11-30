@@ -1093,10 +1093,17 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
     try {
       res = await Supabase.createSharedQuote(snapshot);
     } catch (e) {
-      res = { ok: false };
+      res = { ok: false, reason: e.message };
     }
     if (!res || !res.ok || !res.token) {
-      App.showToast('Impossibile creare il link: serve la connessione al cloud.', 'error');
+      const reason = (res && res.reason) ? String(res.reason) : '';
+      console.warn('Accettazione online:', reason);
+      if (!reason || Supabase.isSharedBackendMissing(reason) || /Backend non configurato/i.test(reason)) {
+        this._lastAcceptQuoteId = quoteId;
+        this.openActivate();
+      } else {
+        App.showToast('Impossibile creare il link: ' + reason, 'error');
+      }
       return;
     }
     const q = DB.getQuoteById(quoteId);
@@ -1104,6 +1111,67 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
     q.sharedAt = new Date().toISOString();
     DB.saveQuote(q);
     this._showAcceptanceLink(res.token, quote, client);
+  },
+
+  // ── Attivazione del backend (passaggio unico su Supabase) ──
+  async openActivate() {
+    const modal = document.getElementById('activate-accept-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    if (window.lucide) lucide.createIcons();
+    if (!this._activateSql) {
+      try {
+        const r = await fetch('./attiva-accettazione.sql', { cache: 'no-store' });
+        this._activateSql = await r.text();
+      } catch (e) {
+        this._activateSql = '';
+      }
+      const pre = document.getElementById('activate-sql');
+      if (pre) pre.textContent = this._activateSql;
+    }
+  },
+
+  closeActivate() {
+    const modal = document.getElementById('activate-accept-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  async copyActivateSql() {
+    const pre = document.getElementById('activate-sql');
+    const sql = this._activateSql || (pre ? pre.textContent : '');
+    if (!sql) {
+      App.showToast('SQL non disponibile: riapri la finestra.', 'error');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(sql);
+      App.showToast('SQL copiato! Ora incollalo su Supabase e premi Run.', 'success');
+    } catch (e) {
+      if (pre) {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      App.showToast('SQL selezionato: tieni premuto e scegli Copia.', 'info');
+    }
+  },
+
+  async retrySharedLink() {
+    const ok = await Supabase.testSharedBackend();
+    if (!ok) {
+      App.showToast('Funzioni ancora mancanti: su Supabase assicurati di aver premuto "Run".', 'error');
+      return;
+    }
+    this.closeActivate();
+    App.showToast('Perfetto, accettazione online attiva! ✅', 'success');
+    if (this._lastAcceptQuoteId) await this.sendForAcceptance(this._lastAcceptQuoteId);
   },
 
   _showAcceptanceLink(token, quote, client) {
