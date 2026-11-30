@@ -435,7 +435,7 @@ export const App = {
       if (tabId === 'time') TimeModule.render();
       if (tabId === 'clients') ClientsModule.render();
       if (tabId === 'pricebook') PricebookModule.render();
-      if (tabId === 'agenda') AgendaModule.render();
+      if (tabId === 'agenda') { AgendaModule.render(); setTimeout(() => AgendaModule.syncBookingRequests && AgendaModule.syncBookingRequests(true), 900); }
       if (tabId === 'campaigns') CampaignsModule.render();
       if (tabId === 'settings') SettingsModule.render();
     }
@@ -455,6 +455,15 @@ export const App = {
       }
     }
     this._switched = true;
+  },
+
+  // Giorni che mancano a una data (negativo = scaduta)
+  daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const target = new Date(dateStr + 'T00:00:00');
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return Math.round((target.getTime() - now.getTime()) / 86400000);
   },
 
   renderDashboard() {
@@ -520,6 +529,46 @@ export const App = {
       .filter(a => a.status !== 'Annullato' && a.date && a.date >= todayStr)
       .sort((a, b) => `${a.date}T${a.time || '23:59'}`.localeCompare(`${b.date}T${b.time || '23:59'}`))
       .slice(0, 4);
+
+    // Scadenze dettagliate (preventivi, fatture, appuntamenti)
+    const scadenze = [];
+    quotes.forEach(q => {
+      const client = DB.getClientById(q.clientId);
+      const clientName = client ? client.name : '';
+      if (q.status === 'Inviato' && q.dueDate) {
+        const d = this.daysUntil(q.dueDate);
+        if (d !== null && d <= 7) {
+          scadenze.push({
+            date: q.dueDate, days: d, tab: 'quotes', icon: 'file-clock',
+            label: `Preventivo ${q.number}${d < 0 ? ' scaduto' : ' in scadenza'}`,
+            sub: clientName
+          });
+        }
+      }
+      if (q.invoiceNumber && q.status !== 'Saldato' && q.dueDate) {
+        const d = this.daysUntil(q.dueDate);
+        if (d !== null && d <= 15) {
+          scadenze.push({
+            date: q.dueDate, days: d, tab: 'invoices', icon: 'receipt',
+            label: `Fattura ${q.invoiceNumber}${d < 0 ? ' scaduta' : ' da incassare'}`,
+            sub: clientName
+          });
+        }
+      }
+    });
+    DB.getAppointments().forEach(a => {
+      if (a.status === 'Annullato' || !a.date) return;
+      const d = this.daysUntil(a.date);
+      if (d !== null && d >= 0 && d <= 2) {
+        const client = DB.getClientById(a.clientId);
+        scadenze.push({
+          date: a.date, days: d, tab: 'agenda', icon: 'calendar-clock',
+          label: `${a.title || 'Appuntamento'}${a.time ? ' · ' + a.time : ''}`,
+          sub: client ? client.name : ''
+        });
+      }
+    });
+    scadenze.sort((a, b) => a.date.localeCompare(b.date));
 
     // Banner promo di lancio / piano Free
     const promo = APP_CONFIG.promo;
@@ -661,6 +710,41 @@ export const App = {
                 <i data-lucide="chevron-right" class="w-4 h-4 ml-auto text-gray-300 dark:text-gray-600"></i>
               </button>
             `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- Scadenze ravvicinate -->
+      ${scadenze.length > 0 ? `
+        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/60 p-5 shadow-sm mb-8">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="calendar-clock" class="w-5 h-5 text-rose-500"></i>
+              Scadenze
+            </h3>
+            <span class="text-[11px] font-semibold text-gray-400">${scadenze.length}</span>
+          </div>
+          <div class="divide-y divide-gray-100 dark:divide-gray-700/60">
+            ${scadenze.slice(0, 6).map(s => {
+              const late = s.days < 0;
+              const soon = s.days >= 0 && s.days <= 2;
+              const badge = late ? 'Scaduta' : (s.days === 0 ? 'Oggi' : (s.days === 1 ? 'Domani' : `${s.days} gg`));
+              const cls = late
+                ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                : (soon ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300');
+              return `
+                <button onclick="App.switchTab('${s.tab}')" class="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-gray-50 dark:hover:bg-gray-700/30 rounded-lg transition">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${late ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}">
+                    <i data-lucide="${s.icon}" class="w-4 h-4"></i>
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">${escapeHtml(s.label)}</span>
+                    ${s.sub ? `<span class="block text-[11px] text-gray-400 truncate">${escapeHtml(s.sub)}</span>` : ''}
+                  </span>
+                  <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${badge}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
       ` : ''}

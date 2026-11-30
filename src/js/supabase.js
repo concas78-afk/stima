@@ -164,6 +164,55 @@ export const Supabase = {
       return false;
     }
   },
+
+  // ─────────── Prenotazione online ───────────
+  async saveBookingPage(token, config, busy) {
+    const client = await this.getClient();
+    if (!client) return { ok: false, reason: 'Backend non configurato' };
+    const { data, error } = await client.rpc('save_booking_page', {
+      p_token: token || '',
+      p_config: config || {},
+      p_busy: busy || []
+    });
+    if (error) return { ok: false, reason: error.message };
+    return { ok: true, token: data && data.token, admin_token: data && data.admin_token };
+  },
+
+  async getBookingRequests(token, adminToken) {
+    const client = await this.getClient();
+    if (!client) return [];
+    const { data, error } = await client.rpc('get_booking_requests', {
+      p_token: token,
+      p_admin_token: adminToken
+    });
+    if (error) return [];
+    return Array.isArray(data) ? data : [];
+  },
+
+  async resolveBookingRequest(token, adminToken, id, status) {
+    const client = await this.getClient();
+    if (!client) return false;
+    const { data, error } = await client.rpc('resolve_booking_request', {
+      p_token: token,
+      p_admin_token: adminToken,
+      p_id: id,
+      p_status: status
+    });
+    if (error) return false;
+    return !!data;
+  },
+
+  async testBookingBackend() {
+    const client = await this.getClient();
+    if (!client) return false;
+    try {
+      const { error } = await client.rpc('get_booking_page', { p_token: 'ping' });
+      if (!error) return true;
+      return !/PGRST202|Could not find the function|schema cache/i.test(error.message || '');
+    } catch (e) {
+      return false;
+    }
+  },
 };
 
 // Espone come globale per compatibilità con gli handler inline

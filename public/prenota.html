@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prenota un appuntamento - Stima</title>
+  <style>
+    :root { --blue:#2563eb; --indigo:#4f46e5; --amber:#d97706; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui,-apple-system,sans-serif; margin:0; background:#f1f5f9; color:#111827; line-height:1.5; }
+    .wrap { max-width:640px; margin:0 auto; padding:16px 16px 40px; }
+    .card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+    .top { background:linear-gradient(135deg,var(--blue),var(--indigo)); color:#fff; border:none; }
+    .top h1 { margin:0; font-size:1.25rem; }
+    .top p { margin:4px 0 0; opacity:.9; font-size:.82rem; }
+    h2 { font-size:.95rem; margin:0 0 10px; }
+    .muted { color:#6b7280; font-size:.82rem; }
+    .days { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+    .day { flex:0 0 auto; min-width:72px; text-align:center; padding:10px 8px; border:1px solid #e5e7eb; background:#fff; border-radius:12px; cursor:pointer; }
+    .day.on { background:#eef2ff; border-color:var(--indigo); color:var(--indigo); }
+    .day .dow { font-size:.65rem; text-transform:uppercase; letter-spacing:.05em; color:#6b7280; }
+    .day.on .dow { color:var(--indigo); }
+    .day .num { font-size:1.15rem; font-weight:800; }
+    .day .free { font-size:.62rem; color:#059669; font-weight:700; }
+    .slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px; }
+    .slot { padding:11px 4px; text-align:center; font-weight:700; font-size:.9rem; border:1px solid #d1d5db; background:#fff; border-radius:10px; cursor:pointer; }
+    .slot.on { background:var(--indigo); border-color:var(--indigo); color:#fff; }
+    input[type=text],input[type=tel],input[type=email],textarea { width:100%; padding:11px 12px; border:1px solid #d1d5db; border-radius:10px; font-size:.9rem; font-family:inherit; }
+    textarea { resize:vertical; min-height:60px; }
+    label.f { display:block; font-size:.75rem; font-weight:700; color:#374151; margin:0 0 4px; }
+    .btn { display:block; width:100%; padding:14px; border:none; border-radius:12px; font-size:1rem; font-weight:700; color:#fff; background:linear-gradient(135deg,var(--blue),var(--indigo)); cursor:pointer; margin-top:12px; }
+    .btn:disabled { opacity:.5; }
+    .btn.ghost { background:#fff; color:#374151; border:1px solid #d1d5db; }
+    .center { text-align:center; }
+    .hidden { display:none !important; }
+    .ok { color:#059669; font-size:3rem; }
+    .sum { background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; padding:12px; font-size:.85rem; }
+    .sum b { color:#111827; }
+    .foot { text-align:center; font-size:.7rem; color:#94a3b8; margin-top:18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loading" class="card center muted">Caricamento…</div>
+
+    <div id="notfound" class="card center hidden">
+      <p style="font-size:2rem;margin:0">🔍</p>
+      <h2>Pagina non trovata</h2>
+      <p class="muted">Il link potrebbe essere scaduto o non valido. Contatta il professionista.</p>
+    </div>
+
+    <div id="content" class="hidden">
+      <div class="card top">
+        <h1 id="biz">Prenota un appuntamento</h1>
+        <p id="owner"></p>
+        <p id="contacts" style="font-size:.78rem"></p>
+      </div>
+
+      <div class="card">
+        <h2>1. Scegli il giorno</h2>
+        <div id="days" class="days"></div>
+        <p id="noDays" class="muted hidden" style="margin:10px 0 0">Nessun giorno disponibile: contatta il professionista.</p>
+      </div>
+
+      <div class="card" id="slotCard">
+        <h2>2. Scegli l'orario</h2>
+        <div id="slots" class="slots"></div>
+        <p id="noSlots" class="muted hidden" style="margin:10px 0 0">Nessun orario libero in questo giorno.</p>
+      </div>
+
+      <div class="card" id="formCard">
+        <h2>3. I tuoi dati</h2>
+        <div class="sum" id="summary">Seleziona giorno e orario.</div>
+        <div style="margin-top:12px">
+          <label class="f">Nome e cognome *</label>
+          <input type="text" id="f-name" placeholder="Mario Rossi" autocomplete="name">
+        </div>
+        <div style="margin-top:10px">
+          <label class="f">Telefono *</label>
+          <input type="tel" id="f-phone" placeholder="333 1234567" autocomplete="tel">
+        </div>
+        <div style="margin-top:10px">
+          <label class="f">Email (facoltativa)</label>
+          <input type="email" id="f-email" placeholder="mario@email.it" autocomplete="email">
+        </div>
+        <div style="margin-top:10px">
+          <label class="f">Note (facoltative)</label>
+          <textarea id="f-notes" placeholder="Es. perdita sotto il lavello, citofono guasto…"></textarea>
+        </div>
+        <button class="btn" id="sendBtn" type="button" onclick="submitBooking()">Conferma prenotazione</button>
+      </div>
+
+      <div id="done" class="card center hidden">
+        <div class="ok">✅</div>
+        <h2>Richiesta inviata!</h2>
+        <p class="muted" id="doneText"></p>
+        <p class="muted" style="margin-top:10px">Il professionista ti confermerà l'appuntamento il prima possibile.</p>
+      </div>
+
+      <p class="foot">Prenotazione gestita con Stima</p>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://kutigdgtdyqzoofirnav.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_9E28lb11-_Wo4ZmB2YNvTQ_OUaXT2Vh';
+    const token = new URLSearchParams(location.search).get('t');
+
+    let config = {};
+    let taken = new Set();
+    let busy = new Set();
+    let selectedDate = '';
+    let selectedTime = '';
+    let daysCache = [];
+
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const pad = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const timeToMin = (t) => { const [h, m] = String(t).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+    const minToTime = (x) => `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+
+    async function rpc(fn, body) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error('Errore server (' + res.status + ')');
+      return res.json();
+    }
+
+    function slotList() {
+      const start = timeToMin(config.startTime || '09:00');
+      const end = timeToMin(config.endTime || '18:00');
+      const step = Math.max(15, Number(config.slotMinutes) || 60);
+      const out = [];
+      for (let t = start; t + step <= end; t += step) out.push(minToTime(t));
+      return out;
+    }
+
+    function buildDays() {
+      const allowed = Array.isArray(config.days) && config.days.length ? config.days.map(Number) : [1, 2, 3, 4, 5];
+      const horizon = Math.max(1, Math.min(60, Number(config.horizonDays) || 14));
+      const lead = Math.max(0, Math.min(30, Number(config.leadDays) || 1));
+      const out = [];
+      const slots = slotList();
+      for (let i = lead; i < lead + horizon; i++) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + i);
+        if (!allowed.includes(d.getDay())) continue;
+        const date = ymd(d);
+        const free = slots.filter(t => !taken.has(date + ' ' + t) && !busy.has(date + ' ' + t)).length;
+        out.push({ date, d, free, total: slots.length });
+      }
+      return out;
+    }
+
+    function renderDays() {
+      daysCache = buildDays();
+      const box = document.getElementById('days');
+      if (!daysCache.length) {
+        box.innerHTML = '';
+        document.getElementById('noDays').classList.remove('hidden');
+        document.getElementById('slotCard').classList.add('hidden');
+        return;
+      }
+      document.getElementById('noDays').classList.add('hidden');
+      document.getElementById('slotCard').classList.remove('hidden');
+      box.innerHTML = daysCache.map((x, idx) => {
+        const dow = x.d.toLocaleDateString('it-IT', { weekday: 'short' });
+        const mon = x.d.toLocaleDateString('it-IT', { month: 'short' });
+        return `<button type="button" class="day ${x.date === selectedDate ? 'on' : ''}" onclick="pickDay(${idx})" ${x.free === 0 ? 'disabled style="opacity:.45"' : ''}>
+          <div class="dow">${esc(dow)}</div>
+          <div class="num">${x.d.getDate()}</div>
+          <div class="dow">${esc(mon)}</div>
+          <div class="free">${x.free ? x.free + ' liberi' : 'pieno'}</div>
+        </button>`;
+      }).join('');
+
+      if (!selectedDate || !daysCache.some(x => x.date === selectedDate)) {
+        const first = daysCache.find(x => x.free > 0);
+        selectedDate = first ? first.date : daysCache[0].date;
+        selectedTime = '';
+      }
+      renderSlots();
+    }
+
+    function pickDay(idx) {
+      selectedDate = daysCache[idx].date;
+      selectedTime = '';
+      renderDays();
+    }
+
+    function renderSlots() {
+      const box = document.getElementById('slots');
+      const slots = slotList().filter(t => !taken.has(selectedDate + ' ' + t) && !busy.has(selectedDate + ' ' + t));
+      document.getElementById('noSlots').classList.toggle('hidden', slots.length > 0);
+      box.innerHTML = slots.map(t =>
+        `<button type="button" class="slot ${t === selectedTime ? 'on' : ''}" onclick="pickSlot('${t}')">${t}</button>`
+      ).join('');
+      updateSummary();
+    }
+
+    function pickSlot(t) {
+      selectedTime = t;
+      renderSlots();
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function prettyDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T12:00:00');
+      return d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    function updateSummary() {
+      const el = document.getElementById('summary');
+      if (!selectedDate) { el.textContent = 'Seleziona giorno e orario.'; return; }
+      if (!selectedTime) { el.innerHTML = `Giorno: <b>${esc(prettyDate(selectedDate))}</b><br>Scegli un orario qui sopra.`; return; }
+      el.innerHTML = `Appuntamento: <b>${esc(prettyDate(selectedDate))}</b> alle <b>${esc(selectedTime)}</b>`;
+    }
+
+    async function submitBooking() {
+      if (!selectedDate || !selectedTime) { alert('Scegli prima giorno e orario.'); return; }
+      const name = document.getElementById('f-name').value.trim();
+      const phone = document.getElementById('f-phone').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const notes = document.getElementById('f-notes').value.trim();
+      if (!name) { alert('Inserisci il tuo nome.'); return; }
+      if (!phone) { alert('Inserisci un telefono per essere ricontattato.'); return; }
+
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = true; btn.textContent = 'Invio…';
+      try {
+        const ok = await rpc('create_booking_request', {
+          p_token: token, p_date: selectedDate, p_time: selectedTime,
+          p_name: name, p_phone: phone, p_email: email, p_notes: notes
+        });
+        if (!ok) {
+          btn.disabled = false; btn.textContent = 'Conferma prenotazione';
+          alert('Questo orario è appena stato occupato. Scegline un altro.');
+          const page = await rpc('get_booking_page', { p_token: token });
+          applyPage(page);
+          return;
+        }
+        document.getElementById('content').classList.add('hidden');
+        document.getElementById('done').classList.remove('hidden');
+        document.getElementById('doneText').innerHTML =
+          `<b>${esc(prettyDate(selectedDate))}</b> alle <b>${esc(selectedTime)}</b>`;
+        window.scrollTo(0, 0);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Conferma prenotazione';
+        alert('Errore durante l\'invio. Riprova.');
+      }
+    }
+
+    function applyPage(page) {
+      config = (page && page.config) || {};
+      taken = new Set((page && page.taken || []).map(x => x.date + ' ' + x.time));
+      busy = new Set((page && page.busy || []).map(x => x.date + ' ' + x.time));
+      renderDays();
+      updateSummary();
+    }
+
+    (async function load() {
+      if (!token) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('notfound').classList.remove('hidden');
+        return;
+      }
+      try {
+        const page = await rpc('get_booking_page', { p_token: token });
+        document.getElementById('loading').classList.add('hidden');
+        if (!page || !page.config) {
+          document.getElementById('notfound').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('content').classList.remove('hidden');
+        document.getElementById('biz').textContent = config.businessName || '';
+        document.getElementById('owner').textContent = config.ownerName || '';
+        document.getElementById('contacts').textContent = [config.phone ? 'Tel. ' + config.phone : '', config.email || ''].filter(Boolean).join(' • ');
+        applyPage(page);
+      } catch (e) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('notfound').classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>

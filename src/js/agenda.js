@@ -8,6 +8,7 @@ import { App } from './app.js';
 import { ClientsModule } from './clients.js';
 import { escapeHtml } from './config.js';
 import { Speech } from './speech.js';
+import { Supabase } from './supabase.js';
 
 export const AgendaModule = {
   filterStatus: 'all',
@@ -136,6 +137,10 @@ export const AgendaModule = {
           <h2 class="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">Agenda & Sopralluoghi</h2>
         </div>
         <div class="flex items-center gap-2">
+          <button onclick="AgendaModule.openBookingModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-medium rounded-xl shadow-sm transition active:scale-95">
+            <i data-lucide="globe" class="w-5 h-5"></i>
+            <span class="hidden sm:inline">Prenotazione</span>
+          </button>
           <button onclick="AgendaModule.openVoiceModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white dark:bg-gray-800 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-medium rounded-xl shadow-sm transition active:scale-95">
             <i data-lucide="mic" class="w-5 h-5"></i>
             <span class="hidden sm:inline">Comandi vocali</span>
@@ -750,6 +755,214 @@ export const AgendaModule = {
       this.render();
       App.showToast('Appuntamento eliminato', 'info');
     }
+  },
+
+  // ============ PRENOTAZIONE ONLINE ============
+  _booking() {
+    try {
+      return JSON.parse(localStorage.getItem('quickcraft_booking') || 'null');
+    } catch (e) {
+      return null;
+    }
+  },
+
+  _saveBookingState(state) {
+    localStorage.setItem('quickcraft_booking', JSON.stringify(state));
+  },
+
+  defaultBookingConfig() {
+    const s = DB.getSettings();
+    return {
+      businessName: s.businessName || 'La mia attività',
+      ownerName: s.ownerName || '',
+      phone: s.phone || '',
+      email: s.email || '',
+      slotMinutes: 60,
+      startTime: '09:00',
+      endTime: '18:00',
+      days: [1, 2, 3, 4, 5],
+      horizonDays: 14,
+      leadDays: 1
+    };
+  },
+
+  bookingBusyList() {
+    const today = this.todayStr();
+    const limit = this.shiftDate(today, 60);
+    return DB.getAppointments()
+      .filter(a => a.status !== 'Annullato' && a.date && a.date >= today && a.date <= limit && a.time)
+      .map(a => ({ date: a.date, time: a.time }));
+  },
+
+  async openBookingModal() {
+    if (!App.requirePro('La prenotazione online')) return;
+    const modal = document.getElementById('booking-modal');
+    if (!modal) return;
+    const state = this._booking();
+    const cfg = Object.assign(this.defaultBookingConfig(), (state && state.config) || {});
+
+    document.getElementById('bk-business').value = cfg.businessName || '';
+    document.getElementById('bk-slot-minutes').value = cfg.slotMinutes || 60;
+    document.getElementById('bk-start').value = cfg.startTime || '09:00';
+    document.getElementById('bk-end').value = cfg.endTime || '18:00';
+    document.getElementById('bk-horizon').value = cfg.horizonDays || 14;
+    document.querySelectorAll('.bk-day').forEach(cb => {
+      cb.checked = (cfg.days || []).map(Number).includes(Number(cb.value));
+    });
+
+    this.renderBookingLink();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) lucide.createIcons();
+    this.syncBookingRequests(true);
+  },
+
+  closeBookingModal() {
+    const modal = document.getElementById('booking-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  },
+
+  renderBookingLink() {
+    const state = this._booking();
+    const input = document.getElementById('bk-link');
+    const box = document.getElementById('bk-link-box');
+    if (!input || !box) return;
+    if (state && state.token) {
+      input.value = `${location.origin}/prenota.html?t=${state.token}`;
+      box.classList.remove('hidden');
+      const wa = document.getElementById('bk-wa');
+      if (wa) {
+        const txt = encodeURIComponent(`Ciao! Puoi prenotare un appuntamento comodamente da qui: ${input.value}`);
+        wa.href = `https://wa.me/?text=${txt}`;
+      }
+    } else {
+      box.classList.add('hidden');
+    }
+    const pendingEl = document.getElementById('bk-pending');
+    if (pendingEl) {
+      const n = state && state.pending ? Number(state.pending) : 0;
+      pendingEl.textContent = n > 0 ? `${n} richieste in attesa` : '';
+      pendingEl.classList.toggle('hidden', n === 0);
+    }
+  },
+
+  async saveBookingSettings() {
+    const cfg = {
+      businessName: document.getElementById('bk-business').value.trim() || 'La mia attività',
+      ownerName: DB.getSettings().ownerName || '',
+      phone: DB.getSettings().phone || '',
+      email: DB.getSettings().email || '',
+      slotMinutes: Number(document.getElementById('bk-slot-minutes').value) || 60,
+      startTime: document.getElementById('bk-start').value || '09:00',
+      endTime: document.getElementById('bk-end').value || '18:00',
+      days: Array.from(document.querySelectorAll('.bk-day:checked')).map(cb => Number(cb.value)),
+      horizonDays: Math.max(1, Math.min(60, Number(document.getElementById('bk-horizon').value) || 14)),
+      leadDays: 1
+    };
+    if (!cfg.days.length) {
+      App.showToast('Scegli almeno un giorno di apertura.', 'error');
+      return;
+    }
+    if (cfg.startTime >= cfg.endTime) {
+      App.showToast('L\'orario di fine deve essere dopo quello di inizio.', 'error');
+      return;
+    }
+
+    const state = this._booking() || {};
+    App.showToast('Preparo la pagina…', 'info');
+    let res;
+    try {
+      res = await Supabase.saveBookingPage(state.token || '', cfg, this.bookingBusyList());
+    } catch (e) {
+      res = { ok: false, reason: e.message };
+    }
+    if (!res || !res.ok || !res.token) {
+      App.showToast('Errore: ' + ((res && res.reason) || 'controlla la connessione'), 'error');
+      return;
+    }
+    this._saveBookingState({
+      token: res.token,
+      adminToken: res.admin_token || state.adminToken,
+      config: cfg,
+      pending: state.pending || 0
+    });
+    this.renderBookingLink();
+    App.showToast('Pagina pronta! Copia il link e invialo ai clienti.', 'success');
+  },
+
+  copyBookingLink() {
+    const input = document.getElementById('bk-link');
+    if (!input || !input.value) return;
+    navigator.clipboard.writeText(input.value)
+      .then(() => App.showToast('Link copiato!', 'success'))
+      .catch(() => App.showToast('Impossibile copiare', 'error'));
+  },
+
+  openBookingLink() {
+    const input = document.getElementById('bk-link');
+    if (input && input.value) window.open(input.value, '_blank');
+  },
+
+  async syncBookingRequests(silent = false) {
+    const state = this._booking();
+    if (!state || !state.token || !state.adminToken) {
+      if (!silent) App.showToast('Prima crea la pagina di prenotazione.', 'error');
+      return;
+    }
+    // evita chiamate troppo ravvicinate quando il render viene rilanciato
+    if (silent && this._lastBookingSync && (Date.now() - this._lastBookingSync) < 60000) return;
+    this._lastBookingSync = Date.now();
+
+    let requests = [];
+    try {
+      requests = await Supabase.getBookingRequests(state.token, state.adminToken);
+    } catch (e) {
+      requests = [];
+    }
+    const pending = requests.filter(r => r.status === 'pending');
+    state.pending = pending.length;
+    this._saveBookingState(state);
+    this.renderBookingLink();
+
+    if (!pending.length) {
+      if (!silent) App.showToast('Nessuna nuova richiesta.', 'info');
+      return;
+    }
+
+    let created = 0;
+    for (const r of pending) {
+      let clientId = '';
+      if (r.name) {
+        const phone = String(r.phone || '').replace(/[^0-9]/g, '');
+        const existing = DB.getClients().find(c =>
+          (phone && String(c.phone || '').replace(/[^0-9]/g, '') === phone) ||
+          (String(c.name || '').toLowerCase() === String(r.name).toLowerCase())
+        );
+        clientId = existing ? existing.id : DB.saveClient({ name: r.name, phone: r.phone || '', email: r.email || '' }).id;
+      }
+      DB.saveAppointment({
+        clientId,
+        title: `Appuntamento online${r.name ? ' — ' + r.name : ''}`,
+        date: r.date,
+        time: r.time,
+        duration: (state.config && state.config.slotMinutes) || 60,
+        location: '',
+        status: 'Programmato',
+        notes: r.notes || '',
+        source: 'online'
+      });
+      await Supabase.resolveBookingRequest(state.token, state.adminToken, r.id, 'accepted');
+      created++;
+    }
+
+    state.pending = 0;
+    this._saveBookingState(state);
+    this.renderBookingLink();
+    this.render();
+    App.showToast(`${created} ${created === 1 ? 'richiesta aggiunta' : 'richieste aggiunte'} in agenda!`, 'success');
   },
 
   // ============ COMANDI VOCALI (modifica appuntamenti) ============
