@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>Stima — Scegli la voce</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#e8eefc;margin:0;padding:32px}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 6px}
+  p.sub{color:#9fb0cc;margin:0 0 24px;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  .card{background:#121b2e;border:1px solid #22304a;border-radius:16px;padding:16px 18px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .name{font-weight:800;font-size:16px}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#1d2b45;color:#9fc0ff;margin-left:8px}
+  .desc{font-size:13px;color:#9fb0cc;margin:6px 0 12px}
+  audio{width:100%}
+  .note{margin-top:22px;font-size:12px;color:#7f92b0;line-height:1.6}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Quale voce ti piace?</h1>
+    <p class="sub">Stessa frase, quattro voci neurali Microsoft (molto più naturali di quella di Windows). Ascoltale e dimmi quale preferisci.</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="row">
+          <div><span class="name">Diego</span><span class="badge">Maschile</span></div>
+        </div>
+        <p class="desc">Caldo e diretto. La più adatta per artigiani e professionisti.</p>
+        <audio controls preload="metadata" src="voice-samples/it-IT-DiegoNeural.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><span class="name">Elsa</span><span class="badge">Femminile</span></div>
+        </div>
+        <p class="desc">Chiara e rassicurante, ritmo tranquillo.</p>
+        <audio controls preload="metadata" src="voice-samples/it-IT-ElsaNeural.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><span class="name">Isabella</span><span class="badge">Femminile</span></div>
+        </div>
+        <p class="desc">Energica e brillante, più vivace e moderna.</p>
+        <audio controls preload="metadata" src="voice-samples/it-IT-IsabellaNeural.mp3"></audio>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div><span class="name">Giuseppe</span><span class="badge">Maschile</span></div>
+        </div>
+        <p class="desc">Tono professionale e misurato, molto pulito.</p>
+        <audio controls preload="metadata" src="voice-samples/it-IT-GiuseppeMultilingualNeural.mp3"></audio>
+      </div>
+    </div>
+
+    <p class="note">Suggerimento: Diego per un tono da "artigiano esperto", Isabella per un taglio più pubblicitario. Se nessuna ti convince, possiamo anche registrare la tua voce o usarne una a pagamento.</p>
+  </div>
+</body>
+</html>
