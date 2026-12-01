@@ -6,7 +6,7 @@
 import { DB } from './db.js';
 import { App } from './app.js';
 import { ClientsModule } from './clients.js';
-import { escapeHtml } from './config.js';
+import { escapeHtml, APP_CONFIG } from './config.js';
 import { Speech } from './speech.js';
 import { Supabase } from './supabase.js';
 
@@ -831,7 +831,8 @@ export const AgendaModule = {
     const box = document.getElementById('bk-link-box');
     if (!input || !box) return;
     if (state && state.token) {
-      input.value = `${location.origin}/prenota.html?t=${state.token}`;
+      const base = (APP_CONFIG && APP_CONFIG.publicBaseUrl ? APP_CONFIG.publicBaseUrl : location.origin).replace(/\/$/, '');
+      input.value = `${base}/prenota.html?t=${state.token}`;
       box.classList.remove('hidden');
       const wa = document.getElementById('bk-wa');
       if (wa) {

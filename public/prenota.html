@@ -277,10 +277,10 @@
           return;
         }
         document.getElementById('content').classList.remove('hidden');
+        applyPage(page);
         document.getElementById('biz').textContent = config.businessName || '';
         document.getElementById('owner').textContent = config.ownerName || '';
         document.getElementById('contacts').textContent = [config.phone ? 'Tel. ' + config.phone : '', config.email || ''].filter(Boolean).join(' • ');
-        applyPage(page);
       } catch (e) {
         document.getElementById('loading').classList.add('hidden');
         document.getElementById('notfound').classList.remove('hidden');

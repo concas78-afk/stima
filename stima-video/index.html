@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="it" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #05070f;
+        --ink: #f8fafc;
+        --muted: #9aa8c2;
+        --blue: #3b82f6;
+        --violet: #8b5cf6;
+        --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: var(--bg); font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+
+      .bg {
+        position: absolute; inset: 0;
+        background:
+          radial-gradient(1200px 800px at 18% 8%, rgba(59,130,246,.20), transparent 62%),
+          radial-gradient(900px 700px at 92% 92%, rgba(139,92,246,.18), transparent 60%),
+          linear-gradient(180deg, #070b18 0%, #05070f 65%, #04060d 100%);
+      }
+      .glow { position: absolute; border-radius: 50%; filter: blur(130px); opacity: .5; }
+      .g1 { width: 640px; height: 640px; left: -180px; top: 90px; background: rgba(59,130,246,.5); }
+      .g2 { width: 580px; height: 580px; right: -200px; bottom: 160px; background: rgba(139,92,246,.45); }
+
+      .progress { position: absolute; top: 0; left: 0; right: 0; height: 9px; background: rgba(255,255,255,.09); z-index: 60; }
+      #bar { height: 100%; width: 0; background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+
+      .scene { position: absolute; inset: 0; }
+      .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .shot.top { object-position: top center; }
+      .shot.mid { object-position: center 34%; }
+
+      .sign-card {
+        position: absolute; left: 110px; top: 110px;
+        width: 860px; height: 1013px;
+        object-fit: cover; border-radius: 44px;
+        border: 1px solid rgba(255,255,255,.16);
+        box-shadow: 0 44px 110px rgba(0,0,0,.62);
+      }
+
+      .panel {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 300px 110px 200px;
+        background: linear-gradient(180deg,
+          rgba(4,7,16,0) 0%,
+          rgba(4,7,16,.62) 26%,
+          rgba(4,7,16,.93) 52%,
+          #04070f 74%);
+      }
+      .kicker {
+        font-size: 30px; letter-spacing: .24em; text-transform: uppercase;
+        color: #8fb4ff; font-weight: 700; margin-bottom: 20px;
+      }
+      .panel h2 {
+        font-size: 72px; line-height: 1.02; letter-spacing: -.025em;
+        margin: 0 0 20px; color: #fff; font-weight: 800; max-width: 860px;
+      }
+      .panel p { font-size: 36px; line-height: 1.34; color: #c7d2e5; max-width: 860px; }
+
+      .intro-inner {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; padding: 0 136px;
+      }
+      .logo { width: 230px; height: 230px; margin-bottom: 34px; filter: drop-shadow(0 26px 70px rgba(59,130,246,.5)); }
+      .brand { font-size: 132px; font-weight: 900; letter-spacing: -.045em; color: #fff; line-height: 1; }
+      .tagline { font-size: 42px; color: #a9b7cf; margin-top: 20px; max-width: 700px; }
+      .pills { display: flex; gap: 14px; margin-top: 44px; flex-wrap: wrap; justify-content: center; max-width: 700px; }
+      .pills span {
+        padding: 15px 28px; border-radius: 999px; font-size: 30px; font-weight: 600;
+        color: #dbe5f5; background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.11);
+      }
+      .url { margin-top: 36px; font-size: 38px; font-weight: 700; color: #8fb4ff; letter-spacing: .02em; }
+      .small { margin-top: 28px; font-size: 30px; color: #94a3b8; }
+      .cta {
+        margin-top: 40px; padding: 26px 54px; border-radius: 999px;
+        font-size: 36px; font-weight: 800; color: #fff;
+        background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+        box-shadow: 0 24px 60px rgba(59,130,246,.35);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage" data-composition-id="main" data-start="0" data-duration="51" data-width="1080" data-height="1920">
+      <div class="bg"></div>
+      <div class="glow g1" data-layout-allow-overflow></div>
+      <div class="glow g2" data-layout-allow-overflow></div>
+      <div class="progress"><div id="bar"></div></div>
+
+      <!-- 1 · INTRO -->
+      <section id="scene1" class="scene clip" data-start="0" data-duration="5.9" data-track-index="0">
+        <div class="intro-inner">
+          <img class="logo reveal" src="assets/logo.svg" alt="Stima" />
+          <div class="brand reveal">Stima</div>
+          <div class="tagline reveal">Il CRM semplice per artigiani</div>
+          <div class="pills reveal">
+            <span>Preventivi</span><span>Fatture</span><span>Agenda</span><span>Team</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · DASHBOARD -->
+      <section id="scene2" class="scene clip" data-start="5.9" data-duration="5.85" data-track-index="0">
+        <img class="shot top" src="assets/app_dashboard.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">01 · Dashboard</div>
+          <h2 class="reveal">Tutto sotto controllo</h2>
+          <p class="reveal">Incassi, preventivi e scadenze in un colpo d'occhio.</p>
+        </div>
+      </section>
+
+      <!-- 3 · PREVENTIVI + FIRMA -->
+      <section id="scene3" class="scene clip" data-start="11.75" data-duration="6.8" data-track-index="0">
+        <img id="shot-quotes" class="shot top" src="assets/app_quotes.png" alt="" />
+        <img id="shot-sign" class="sign-card" src="assets/accept-sign-card.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">02 · Preventivi</div>
+          <h2 class="reveal">Preventivo in un minuto</h2>
+          <p class="reveal">Invio su WhatsApp. Il cliente accetta e firma dal link.</p>
+        </div>
+      </section>
+
+      <!-- 4 · TEMPO & ORE -->
+      <section id="scene4" class="scene clip" data-start="18.55" data-duration="5.55" data-track-index="0">
+        <img class="shot top" src="assets/app_time.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">03 · Tempo &amp; Ore</div>
+          <h2 class="reveal">Il tempo diventa valore</h2>
+          <p class="reveal">Cronometra il lavoro e trasformalo in una voce del preventivo.</p>
+        </div>
+      </section>
+
+      <!-- 5 · MAGAZZINO -->
+      <section id="scene5" class="scene clip" data-start="24.1" data-duration="6.05" data-track-index="0">
+        <img class="shot mid" src="assets/app_stock.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">04 · Magazzino</div>
+          <h2 class="reveal">Scorte sotto controllo</h2>
+          <p class="reveal">Il magazzino si aggiorna e ti avvisa quando un materiale sta finendo.</p>
+        </div>
+      </section>
+
+      <!-- 6 · PRENOTAZIONE ONLINE -->
+      <section id="scene6" class="scene clip" data-start="30.15" data-duration="5.65" data-track-index="0">
+        <img class="shot top" src="assets/pub_booking.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">05 · Prenotazione online</div>
+          <h2 class="reveal">I clienti prenotano da soli</h2>
+          <p class="reveal">Scelgono giorno e orario liberi. L'appuntamento arriva in agenda.</p>
+        </div>
+      </section>
+
+      <!-- 7 · FATTURE -->
+      <section id="scene7" class="scene clip" data-start="35.8" data-duration="7.4" data-track-index="0">
+        <img class="shot top" src="assets/app_invoices.png" alt="" />
+        <div class="panel">
+          <div class="kicker reveal">06 · Fatture</div>
+          <h2 class="reveal">Fatture pronte in un clic</h2>
+          <p class="reveal">PDF, XML per lo SDI ed export per il commercialista.</p>
+        </div>
+      </section>
+
+      <!-- 8 · OUTRO -->
+      <section id="scene8" class="scene clip" data-start="43.2" data-duration="7.8" data-track-index="0">
+        <div class="intro-inner">
+          <img class="logo reveal" src="assets/logo.svg" alt="Stima" />
+          <div class="brand reveal">Stima</div>
+          <div class="tagline reveal">Inizia gratis, oggi.</div>
+          <div class="url reveal">stima-xi.vercel.app</div>
+          <div class="pills reveal">
+            <span>Free per sempre</span><span>Pro 7,99 €/mese</span>
+          </div>
+          <div class="small reveal">Primi 100 utenti: 4 mesi di Pro in omaggio</div>
+        </div>
+      </section>
+
+      <!-- AUDIO -->
+      <audio id="music" class="clip" data-start="0" data-duration="51" data-track-index="2" data-volume="0.16" src="assets/music.wav"></audio>
+      <audio id="vo1" class="clip" data-start="0.55" data-duration="5.27" data-track-index="3" data-volume="1" src="assets/vo1.wav"></audio>
+      <audio id="vo2" class="clip" data-start="6.05" data-duration="5.61" data-track-index="3" data-volume="1" src="assets/vo2.wav"></audio>
+      <audio id="vo3" class="clip" data-start="11.9" data-duration="6.50" data-track-index="3" data-volume="1" src="assets/vo3.wav"></audio>
+      <audio id="vo4" class="clip" data-start="18.7" data-duration="5.31" data-track-index="3" data-volume="1" src="assets/vo4.wav"></audio>
+      <audio id="vo5" class="clip" data-start="24.25" data-duration="5.77" data-track-index="3" data-volume="1" src="assets/vo5.wav"></audio>
+      <audio id="vo6" class="clip" data-start="30.3" data-duration="5.37" data-track-index="3" data-volume="1" src="assets/vo6.wav"></audio>
+      <audio id="vo7" class="clip" data-start="35.95" data-duration="7.16" data-track-index="3" data-volume="1" src="assets/vo7.wav"></audio>
+      <audio id="vo8" class="clip" data-start="43.35" data-duration="7.07" data-track-index="3" data-volume="1" src="assets/vo8.wav"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      const scenes = [
+        { id: 'scene1', start: 0, dur: 5.9 },
+        { id: 'scene2', start: 5.9, dur: 5.85 },
+        { id: 'scene3', start: 11.75, dur: 6.8 },
+        { id: 'scene4', start: 18.55, dur: 5.55 },
+        { id: 'scene5', start: 24.1, dur: 6.05 },
+        { id: 'scene6', start: 30.15, dur: 5.65 },
+        { id: 'scene7', start: 35.8, dur: 7.4 },
+        { id: 'scene8', start: 43.2, dur: 7.8 }
+      ];
+
+      // barra di avanzamento
+      tl.fromTo('#bar', { width: '0%' }, { width: '100%', duration: 51, ease: 'none' }, 0);
+
+      // bagliori in movimento
+      tl.to('.g1', { x: 90, y: -70, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0);
+      tl.to('.g2', { x: -80, y: 60, duration: 20, ease: 'sine.inOut', yoyo: true, repeat: -1 }, 0);
+
+      scenes.forEach((s) => {
+        const sceneEl = document.getElementById(s.id);
+        if (!sceneEl) return;
+
+        if (s.id !== 'scene1') {
+          Array.from(sceneEl.querySelectorAll('.reveal')).forEach((el, i) => {
+            tl.fromTo(
+              el,
+              { opacity: 0, y: 48 },
+              { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' },
+              s.start + 0.2 + i * 0.13
+            );
+          });
+        }
+
+        const shot = sceneEl.querySelector('.shot');
+        if (shot) {
+          tl.fromTo(
+            shot,
+            { scale: 1, yPercent: 0 },
+            { scale: 1.07, yPercent: -2.5, duration: s.dur + 0.5, ease: 'none' },
+            s.start
+          );
+        }
+
+        tl.to(sceneEl, { opacity: 0, duration: 0.32, ease: 'power1.in' }, s.start + s.dur - 0.32);
+      });
+
+      // intro visibile già dal primo frame
+      tl.fromTo('#scene1 .logo', { scale: 1.14 }, { scale: 1, duration: 1.5, ease: 'power2.out' }, 0);
+      tl.fromTo('#scene1 .brand', { y: 26 }, { y: 0, duration: 1.0, ease: 'power3.out' }, 0);
+      tl.fromTo('#scene1 .tagline', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.45);
+      tl.fromTo('#scene1 .pills', { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 0.7);
+
+      // crossfade preventivi -> card firma
+      tl.set('#shot-sign', { opacity: 0 }, 0);
+      tl.to('#shot-quotes', { opacity: 0, duration: 0.55, ease: 'power1.inOut' }, 15.0);
+      tl.fromTo(
+        '#shot-sign',
+        { opacity: 0, scale: 0.93, y: 46 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: 'power3.out' },
+        15.1
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

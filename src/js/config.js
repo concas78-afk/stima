@@ -14,6 +14,11 @@ export const APP_CONFIG = {
   // Link di checkout per l'abbonamento Pro.
   checkoutUrl: '',
 
+  // URL pubblico del sito: usato per i link condivisibili (accettazione,
+  // prenotazioni). Nell'app nativa location.origin è il WebView locale,
+  // quindi serve sempre questo indirizzo.
+  publicBaseUrl: 'https://stima-xi.vercel.app',
+
   // Promo di lancio: 4 mesi di Pro gratis ai primi N utenti
   promo: {
     enabled: true,

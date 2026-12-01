@@ -9,7 +9,7 @@ import { App } from './app.js';
 import { ClientsModule } from './clients.js';
 import { PdfModule } from './pdf.js';
 import { FatturaPAModule } from './fatturapa.js';
-import { escapeHtml } from './config.js';
+import { escapeHtml, APP_CONFIG } from './config.js';
 import { Supabase } from './supabase.js';
 
 export const QuotesModule = {
@@ -1319,7 +1319,8 @@ ${settings.phone ? `Tel. ${settings.phone}` : ''}`;
   },
 
   _showAcceptanceLink(token, quote, client) {
-    const link = `${location.origin}/accetta.html?token=${token}`;
+    const base = (APP_CONFIG && APP_CONFIG.publicBaseUrl ? APP_CONFIG.publicBaseUrl : location.origin).replace(/\/$/, '');
+    const link = `${base}/accetta.html?token=${token}`;
     const modal = document.getElementById('accept-link-modal');
     const input = document.getElementById('accept-link-input');
     const wa = document.getElementById('accept-link-wa');
