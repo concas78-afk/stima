@@ -10,7 +10,7 @@ $lines = @(
   "Cronometri il lavoro, e le ore diventano una voce del preventivo.",
   "Magazzino sempre aggiornato: sai subito quando un materiale sta finendo.",
   "I clienti prenotano da soli, scegliendo giorno e orario. Tu pensi al lavoro.",
-  "Fatture, P D F e X M L per lo S D I, con l'export per il commercialista.",
+  "La fattura elettronica è pronta. P D F ed export per il commercialista.",
   "Lavora in team e inizia gratis. Stima: il preventivo diventa semplice."
 )
 
