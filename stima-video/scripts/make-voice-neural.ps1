@@ -4,7 +4,7 @@ $out = Join-Path $PSScriptRoot "..\assets"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 $lines = @(
-  "Stima. Il C R M semplice per artigiani che vogliono fare presto.",
+  "Stima è il gestionale semplice per artigiani che vogliono fare presto.",
   "Incassi, preventivi e scadenze: tutto sotto controllo, in una schermata.",
   "Crei un preventivo in un minuto. Il cliente accetta e firma dal link.",
   "Cronometri il lavoro, e le ore diventano una voce del preventivo.",
@@ -15,8 +15,8 @@ $lines = @(
 )
 
 $voice = "it-IT-DiegoNeural"
-$rate = "+4%"
-$pitch = "-1Hz"
+$rate = "+10%"
+$pitch = "+0Hz"
 
 for ($i = 0; $i -lt $lines.Count; $i++) {
   $n = $i + 1

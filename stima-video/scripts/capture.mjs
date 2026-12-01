@@ -59,6 +59,19 @@ await page.goto(APP, { waitUntil: 'domcontentloaded' });
 LOG('app loaded');
 await wait(1500);
 
+// Durante le riprese disattiva la sincronizzazione cloud:
+// altrimenti i dati demo vengono sovrascritti dai dati reali dell'account.
+await page.evaluate(() => {
+  if (window.Sync) {
+    Sync.pushAll = async () => ({ ok: true });
+    Sync.pullAll = async () => ({ ok: false });
+    Sync.syncOnLogin = async () => ({ changed: false, source: 'capture' });
+    Sync.schedulePush = () => {};
+    Sync.manualSync = async () => {};
+  }
+});
+LOG('sync disabled');
+
 LOG('seeding');
 await page.evaluate(() => {
   DB.resetDemo();
@@ -143,6 +156,16 @@ async function shot(tab, file, scrollSelector) {
 
 await shot('dashboard', 'app_dashboard.png');
 await shot('quotes', 'app_quotes.png');
+// timer attivo per la schermata Tempo & Ore
+await page.evaluate(() => {
+  const q = DB.getQuotes()[0];
+  DB.setRunningTimer({
+    description: 'Posa impianto bagno',
+    quoteId: q ? q.id : '',
+    rate: 40,
+    startedAt: new Date(Date.now() - 84 * 60000).toISOString()
+  });
+});
 await shot('time', 'app_time.png');
 // Magazzino: solo materiali con scorte, tabella scrollata sulla colonna Scorte
 await page.evaluate(() => {
